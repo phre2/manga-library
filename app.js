@@ -34,8 +34,8 @@
     metaMap: {},
     wrappedLog: {},
     theme: "light",
-    lang: "en", // en | romaji | it
-    view: "grid", // grid | creator
+    lang: "en", // en | romaji | it | ja
+    view: "creator", // creator | grid
     creatorSort: "count", // count | alpha
     inProgressOnly: false,
     recentOnly: false,
@@ -43,7 +43,7 @@
     creator: "all",
     artist: "all",
     search: "",
-    sort: "title-asc",
+    sort: "year-asc",
     activeModalSlug: null,
     wrappedYear: null,
     shareLayout: "social", // social | full
@@ -312,6 +312,9 @@
   }
 
   function getDisplayTitle(item, lang = state.lang) {
+    if (lang === "ja") {
+      return item.Title_ja || item.Title_jp || item.Title_en || item.Title || "Untitled";
+    }
     if (lang === "romaji") {
       return item.Title_jp || item.Title_en || item.Title || "Untitled";
     }
@@ -561,13 +564,13 @@
 
     const params = new URLSearchParams(rawHash);
 
-    state.lang = ["en", "romaji", "it"].includes(params.get("lang")) ? params.get("lang") : "en";
-    state.view = params.get("view") === "creator" ? "creator" : "grid";
+    state.lang = ["en", "romaji", "it", "ja"].includes(params.get("lang")) ? params.get("lang") : "en";
+    state.view = params.get("view") === "grid" ? "grid" : "creator";
     state.creator = params.get("creator") || "all";
     state.artist = params.get("artist") || "all";
     state.status = params.get("status") || "all";
     state.search = params.get("q") || "";
-    state.sort = params.get("sort") || "title-asc";
+    state.sort = params.get("sort") || "year-asc";
 
     const filters = params.getAll("filter").flatMap((f) => f.split(",")).filter(Boolean);
     state.inProgressOnly = filters.includes("in-progress");
@@ -617,7 +620,7 @@
   function updateHashFromState() {
     const params = new URLSearchParams();
     if (state.lang !== "en") params.set("lang", state.lang);
-    if (state.view !== "grid") params.set("view", state.view);
+    if (state.view !== "creator") params.set("view", state.view);
     if (state.creator !== "all") params.set("creator", state.creator);
     if (state.artist !== "all") params.set("artist", state.artist);
     if (state.status !== "all") params.set("status", state.status);
@@ -628,7 +631,7 @@
     if (filterFlags.length > 0) params.set("filter", filterFlags.join(","));
 
     if (state.search.trim()) params.set("q", state.search.trim());
-    if (state.sort !== "title-asc") params.set("sort", state.sort);
+    if (state.sort !== "year-asc") params.set("sort", state.sort);
     if (state.activeModalSlug) params.set("manga", state.activeModalSlug);
     if (state.wrappedYear) params.set("wrapped", state.wrappedYear);
 
@@ -794,7 +797,7 @@
     if (state.creator !== "all") activeCount++;
     if (state.artist !== "all") activeCount++;
     if (state.recentOnly) activeCount++;
-    if (state.sort !== "title-asc") activeCount++;
+    if (state.sort !== "year-asc") activeCount++;
 
     dom.mobileFilterBadge.textContent = String(activeCount);
     dom.mobileFilterBadge.classList.toggle("hidden", activeCount === 0);
@@ -1399,14 +1402,14 @@
       ctx.fillRect(x + 10, y, 2, h);
 
       ctx.fillStyle = palette.text;
-      ctx.font = "700 15px Inter, system-ui, sans-serif";
+      ctx.font = "700 15px Inter, 'Noto Sans JP', system-ui, sans-serif";
       const lines = wrapCanvasText(ctx, getDisplayTitle(item), w - 30, 4);
       lines.forEach((line, idx) => {
         ctx.fillText(line, x + 20, y + 36 + idx * 20);
       });
 
       ctx.fillStyle = palette.muted;
-      ctx.font = "600 11px Inter, system-ui, sans-serif";
+      ctx.font = "600 11px Inter, 'Noto Sans JP', system-ui, sans-serif";
       ctx.fillText((item.Art_author || "").slice(0, 22), x + 20, y + h - 18);
     }
     ctx.restore();
@@ -1452,11 +1455,11 @@
       // Header
       const padX = 72;
       ctx.fillStyle = palette.text;
-      ctx.font = "800 40px Inter, system-ui, sans-serif";
+      ctx.font = "800 40px Inter, 'Noto Sans JP', system-ui, sans-serif";
       ctx.fillText(titleText.slice(0, 74), padX, 82);
 
       ctx.fillStyle = palette.muted;
-      ctx.font = "600 22px Inter, system-ui, sans-serif";
+      ctx.font = "600 22px Inter, 'Noto Sans JP', system-ui, sans-serif";
       const statsLine = `${items.length} Series  ·  ${totalOwned.toLocaleString()} Volumes Owned  ·  ${rate}% Complete / Up to date`;
       ctx.fillText(statsLine, padX, 122);
 
@@ -1482,7 +1485,7 @@
 
       // Footer
       ctx.fillStyle = palette.muted;
-      ctx.font = "600 18px Inter, system-ui, sans-serif";
+      ctx.font = "600 18px Inter, 'Noto Sans JP', system-ui, sans-serif";
       const extraText =
         items.length > displayItems.length
           ? `+${items.length - displayItems.length} more series in collection`
@@ -1514,11 +1517,11 @@
       ctx.fillRect(0, 0, W, H);
 
       ctx.fillStyle = palette.text;
-      ctx.font = "800 34px Inter, system-ui, sans-serif";
+      ctx.font = "800 34px Inter, 'Noto Sans JP', system-ui, sans-serif";
       ctx.fillText(titleText.slice(0, 66), padX, 74);
 
       ctx.fillStyle = palette.muted;
-      ctx.font = "600 19px Inter, system-ui, sans-serif";
+      ctx.font = "600 19px Inter, 'Noto Sans JP', system-ui, sans-serif";
       ctx.fillText(
         `${items.length} Series  ·  ${totalOwned.toLocaleString()} Volumes Owned  ·  ${rate}% Complete / Up to date`,
         padX,
@@ -1538,13 +1541,13 @@
         drawCanvasCoverTile(ctx, palette, item, images[i], x, y, coverW, coverH);
 
         ctx.fillStyle = palette.text;
-        ctx.font = "600 13px Inter, system-ui, sans-serif";
+        ctx.font = "600 13px Inter, 'Noto Sans JP', system-ui, sans-serif";
         const t = getDisplayTitle(item);
         const truncated = t.length > 24 ? t.slice(0, 23) + "…" : t;
         ctx.fillText(truncated, x, y + coverH + 18);
 
         ctx.fillStyle = palette.muted;
-        ctx.font = "500 12px Inter, system-ui, sans-serif";
+        ctx.font = "500 12px Inter, 'Noto Sans JP', system-ui, sans-serif";
         ctx.fillText(getStatusMeta(item).pillText, x, y + coverH + 34);
       });
 
@@ -1868,11 +1871,11 @@
 
     const padX = 64;
     ctx.fillStyle = palette.accent;
-    ctx.font = "700 18px Inter, system-ui, sans-serif";
+    ctx.font = "700 18px Inter, 'Noto Sans JP', system-ui, sans-serif";
     ctx.fillText("ANNUAL COLLECTION RECAP", padX, 74);
 
     ctx.fillStyle = palette.text;
-    ctx.font = "800 52px Inter, system-ui, sans-serif";
+    ctx.font = "800 52px Inter, 'Noto Sans JP', system-ui, sans-serif";
     ctx.fillText(`Manga Wrapped ${yearKey}`, padX, 134);
 
     // 4 Stat boxes
@@ -1896,11 +1899,11 @@
       ctx.stroke();
 
       ctx.fillStyle = palette.muted;
-      ctx.font = "700 13px Inter, system-ui, sans-serif";
+      ctx.font = "700 13px Inter, 'Noto Sans JP', system-ui, sans-serif";
       ctx.fillText(label, bx + 18, boxY + 34);
 
       ctx.fillStyle = palette.text;
-      ctx.font = "800 28px Inter, system-ui, sans-serif";
+      ctx.font = "800 28px Inter, 'Noto Sans JP', system-ui, sans-serif";
       ctx.fillText(val, bx + 18, boxY + 80);
     });
 
@@ -1929,7 +1932,7 @@
     });
 
     ctx.fillStyle = palette.muted;
-    ctx.font = "600 18px Inter, system-ui, sans-serif";
+    ctx.font = "600 18px Inter, 'Noto Sans JP', system-ui, sans-serif";
     ctx.fillText(`Personal Manga Library · ${yearKey}`, padX, H - 38);
 
     const blob = await canvasToPngBlob(canvas);
@@ -1955,7 +1958,7 @@
       if (item.Status !== "Incomplete") continue;
       const missing = Math.max(0, item.Volumes_total - item.Volumes_owned);
       if (missing <= 0) continue;
-      const title = item.Title_en || item.Title_jp || item.Title;
+      const title = getDisplayTitle(item);
       missingLines.push(`${title} — ${item.Volumes_owned}/${item.Volumes_total} (${missing} missing)`);
     }
 
@@ -1990,7 +1993,7 @@
     state.creator = "all";
     state.artist = "all";
     state.search = "";
-    state.sort = "title-asc";
+    state.sort = "year-asc";
     syncControlsFromState();
     applyFiltersAndRender();
   }

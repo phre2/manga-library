@@ -862,10 +862,11 @@
     "last_volumes_owned": 2,
     "last_status": "Complete",
     "skip_manga_apis": true,
-    "jp_start_year": 2020,
-    "jp_end_year": 2023,
+    "jp_start_year": 2024,
+    "jp_end_year": 2025,
     "jp_volumes": 2,
-    "synopsis_en": "An Italian two-part graphic novel tribute by Luca Papeo staging an epic crossover clash between Hiroshi Shiba's Steel Jeeg and Actarus's UFO Robot Grendizer, inspired by classic 1970s Toei mecha crossovers."
+    "synopsis_en": "An Italian two-part graphic novel tribute by Luca Papeo staging an epic crossover clash between Hiroshi Shiba's Steel Jeeg and Actarus's UFO Robot Grendizer, inspired by classic 1970s Toei mecha crossovers.",
+    "manual": true
   },
   "l-arte-di-jeeg-contro-goldrake__luca-papeo__studio-itaca": {
     "added_at": "2000-01-01",
@@ -873,10 +874,11 @@
     "last_volumes_owned": 1,
     "last_status": "Complete",
     "skip_manga_apis": true,
-    "jp_start_year": 2024,
-    "jp_end_year": 2024,
+    "jp_start_year": 2026,
+    "jp_end_year": 2026,
     "jp_volumes": 1,
-    "synopsis_en": "Companion artbook and behind-the-scenes volume to Jeeg contro Goldrake by Luca Papeo, featuring preliminary sketches, character and mecha studies, layouts, and illustrations celebrating 1970s Super Robots."
+    "synopsis_en": "Companion artbook and behind-the-scenes volume to Jeeg contro Goldrake by Luca Papeo, featuring preliminary sketches, character and mecha studies, layouts, and illustrations celebrating 1970s Super Robots.",
+    "manual": true
   },
   "mazinkaiser-skl-versus__kazumi-hoshi__j-pop": {
     "meta_source": "anilist",

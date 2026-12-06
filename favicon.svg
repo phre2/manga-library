@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
+  <!-- Rounded badge for high contrast on both light and dark browser tabs -->
+  <rect x="1.5" y="1.5" width="29" height="29" rx="7.5" fill="#0f172a" stroke="#3b82f6" stroke-opacity="0.45" stroke-width="1" />
+
+  <!-- Open manga volume -->
+  <!-- Left page -->
+  <path d="M6.5 9.25C6.5 8.56 7.06 8 7.75 8H14.5C15.33 8 16 8.67 16 9.5V22.5C15.1 21.75 13.85 21.4 12.5 21.4H7.75C7.06 21.4 6.5 20.84 6.5 20.15V9.25Z" fill="#f8fafc" />
+  <!-- Right page -->
+  <path d="M25.5 9.25C25.5 8.56 24.94 8 24.25 8H17.5C16.67 8 16 8.67 16 9.5V22.5C16.9 21.75 18.15 21.4 19.5 21.4H24.25C24.94 21.4 25.5 20.84 25.5 20.15V9.25Z" fill="#e2e8f0" />
+
+  <!-- Center spine crease -->
+  <line x1="16" y1="9.2" x2="16" y2="22.4" stroke="#0f172a" stroke-width="1.2" stroke-linecap="round" />
+
+  <!-- Subtle manga panel lines on left page -->
+  <rect x="8.5" y="10.5" width="5" height="3.2" rx="0.6" fill="#0f172a" fill-opacity="0.16" />
+  <rect x="8.5" y="15" width="5" height="4" rx="0.6" fill="#0f172a" fill-opacity="0.16" />
+
+  <!-- Accent bookmark ribbon & manga panel on right page -->
+  <path d="M19.5 8H22.2V14.2L20.85 13L19.5 14.2V8Z" fill="#3b82f6" />
+  <rect x="18.2" y="15.8" width="5" height="3.2" rx="0.6" fill="#3b82f6" fill-opacity="0.28" />
+
+  <!-- Minimalist bookshelf base accent -->
+  <line x1="7.5" y1="25" x2="24.5" y2="25" stroke="#3b82f6" stroke-width="1.8" stroke-linecap="round" />
+</svg>

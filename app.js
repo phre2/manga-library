@@ -1,0 +1,2230 @@
+(() => {
+  "use strict";
+
+  // Optional direct override; otherwise loaded from ./config.json -> sheetCsvUrl
+  const DEFAULT_SHEET_CSV_URL = "";
+
+  const CACHE_KEYS = {
+    csvRows: "manga_library_rows_cache_v1",
+    meta: "manga_library_meta_cache_v1",
+    wrapped: "manga_library_wrapped_cache_v1",
+    theme: "manga_library_theme_v1",
+  };
+
+  const COVER_EXTENSIONS = [".jpg", ".png", ".jpeg", ".webp"];
+  const RECENT_DAYS_WINDOW = 30;
+
+  // Strictly permitted sheet fields (Publisher, Genre, Subgenre, Series_universe, Notes, Collection are excluded)
+  const ALLOWED_SHEET_FIELDS = [
+    "Original_creator",
+    "Story_author",
+    "Art_author",
+    "Title",
+    "Title_en",
+    "Title_jp",
+    "Title_ja",
+    "Volumes_total",
+    "Volumes_owned",
+    "Status",
+  ];
+
+  const state = {
+    items: [],
+    filteredItems: [],
+    metaMap: {},
+    wrappedLog: {},
+    theme: "light",
+    lang: "en", // en | romaji | it
+    view: "grid", // grid | creator
+    creatorSort: "count", // count | alpha
+    inProgressOnly: false,
+    recentOnly: false,
+    status: "all",
+    creator: "all",
+    artist: "all",
+    search: "",
+    sort: "title-asc",
+    activeModalSlug: null,
+    wrappedYear: null,
+    shareLayout: "social", // social | full
+    shareTitleDirty: false,
+    coverExtResolved: new Map(), // slug -> resolved url or null
+  };
+
+  const dom = {};
+  let toastTimer = null;
+  let shareRenderToken = 0;
+
+  // ---------------------------------------------------------------------------
+  // DOM Cache & Initialization
+  // ---------------------------------------------------------------------------
+
+  function cacheDom() {
+    dom.themeMeta = document.getElementById("theme-color-meta");
+    dom.themeToggleBtn = document.getElementById("theme-toggle-btn");
+    dom.langSwitcher = document.getElementById("lang-switcher");
+    dom.openShareBtn = document.getElementById("open-share-btn");
+    dom.statusBanner = document.getElementById("data-status-banner");
+
+    dom.kpiVolumesOwned = document.getElementById("kpi-volumes-owned");
+    dom.kpiVolumesSub = document.getElementById("kpi-volumes-sub");
+    dom.kpiSeriesCount = document.getElementById("kpi-series-count");
+    dom.kpiSeriesSub = document.getElementById("kpi-series-sub");
+    dom.kpiCompletionRate = document.getElementById("kpi-completion-rate");
+    dom.kpiCompletionSub = document.getElementById("kpi-completion-sub");
+    dom.kpiVolumesRemaining = document.getElementById("kpi-volumes-remaining");
+    dom.kpiRemainingSub = document.getElementById("kpi-remaining-sub");
+
+    dom.viewSwitcher = document.getElementById("view-switcher");
+    dom.inProgressPill = document.getElementById("in-progress-pill");
+    dom.inProgressCount = document.getElementById("in-progress-count");
+    dom.copyMissingBtn = document.getElementById("copy-missing-btn");
+    dom.mobileFilterToggle = document.getElementById("mobile-filter-toggle");
+    dom.mobileFilterBadge = document.getElementById("mobile-filter-badge");
+    dom.filterBar = document.getElementById("filter-bar");
+
+    dom.searchInput = document.getElementById("search-input");
+    dom.searchClearBtn = document.getElementById("search-clear-btn");
+    dom.statusFilter = document.getElementById("status-filter");
+    dom.creatorFilter = document.getElementById("creator-filter");
+    dom.artistFilter = document.getElementById("artist-filter");
+    dom.recentFilter = document.getElementById("recent-filter");
+    dom.sortSelect = document.getElementById("sort-select");
+    dom.resetFiltersBtn = document.getElementById("reset-filters-btn");
+
+    dom.resultsSummary = document.getElementById("results-summary");
+    dom.creatorSortBar = document.getElementById("creator-sort-bar");
+    dom.shelfContainer = document.getElementById("shelf-container");
+    dom.copyrightYear = document.getElementById("copyright-year");
+
+    // Detail Modal
+    dom.detailModal = document.getElementById("detail-modal");
+    dom.detailModalClose = document.getElementById("detail-modal-close");
+    dom.detailCoverFrame = document.getElementById("detail-cover-frame");
+    dom.detailBadgesRow = document.getElementById("detail-badges-row");
+    dom.detailTitle = document.getElementById("modal-primary-title");
+    dom.detailTitlesTable = document.getElementById("detail-titles-table");
+    dom.detailCredits = document.getElementById("detail-credits");
+    dom.detailLibraryProgress = document.getElementById("detail-library-progress");
+    dom.detailJpBox = document.getElementById("detail-jp-box");
+    dom.detailJpSerialization = document.getElementById("detail-jp-serialization");
+    dom.detailSynopsis = document.getElementById("detail-synopsis");
+    dom.copyDirectLinkBtn = document.getElementById("copy-direct-link-btn");
+
+    // Share Modal
+    dom.shareModal = document.getElementById("share-modal");
+    dom.shareModalClose = document.getElementById("share-modal-close");
+    dom.shareTitleInput = document.getElementById("share-title-input");
+    dom.shareLayoutSwitcher = document.getElementById("share-layout-switcher");
+    dom.shareCanvas = document.getElementById("share-canvas");
+    dom.shareRenderingIndicator = document.getElementById("share-rendering-indicator");
+    dom.shareHint = document.getElementById("share-hint");
+    dom.shareCopyBtn = document.getElementById("share-copy-btn");
+    dom.shareDownloadBtn = document.getElementById("share-download-btn");
+    dom.shareNativeBtn = document.getElementById("share-native-btn");
+
+    // Wrapped Modal
+    dom.wrappedModal = document.getElementById("wrapped-modal");
+    dom.wrappedModalClose = document.getElementById("wrapped-modal-close");
+    dom.wrappedTitle = document.getElementById("wrapped-title");
+    dom.wrappedYearSelect = document.getElementById("wrapped-year-select");
+    dom.wrappedExportBtn = document.getElementById("wrapped-export-btn");
+    dom.wrappedBody = document.getElementById("wrapped-body");
+    dom.wrappedCanvas = document.getElementById("wrapped-canvas");
+
+    dom.toast = document.getElementById("toast");
+  }
+
+  // ---------------------------------------------------------------------------
+  // Slugification & CSV/TSV Parsing (Matches scripts/sync_metadata.mjs)
+  // ---------------------------------------------------------------------------
+
+  function slugify(value) {
+    if (!value) return "";
+    return String(value)
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "");
+  }
+
+  function buildRowSlug(row) {
+    const titlePart = slugify(row.Title) || "untitled";
+    const artPart = slugify(row.Art_author) || "unknown";
+    const pubPart = slugify(row.Publisher) || "unknown";
+    return `${titlePart}__${artPart}__${pubPart}`;
+  }
+
+  function detectDelimiter(text, contentType = "", url = "") {
+    if (
+      contentType.includes("tab-separated-values") ||
+      /[?&]output=tsv\b/i.test(url)
+    ) {
+      return "\t";
+    }
+    const firstLineEnd = text.search(/\r?\n/);
+    const firstLine = firstLineEnd === -1 ? text : text.slice(0, firstLineEnd);
+    const tabCount = (firstLine.match(/\t/g) || []).length;
+    const commaCount = (firstLine.match(/,/g) || []).length;
+    return tabCount > commaCount ? "\t" : ",";
+  }
+
+  function parseDelimitedText(rawText, delimiter) {
+    const text = rawText.replace(/^\uFEFF/, "");
+    const rows = [];
+    let currentRow = [];
+    let currentField = "";
+    let inQuotes = false;
+
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+
+      if (inQuotes) {
+        if (ch === '"') {
+          if (text[i + 1] === '"') {
+            currentField += '"';
+            i++;
+          } else {
+            inQuotes = false;
+          }
+        } else {
+          currentField += ch;
+        }
+        continue;
+      }
+
+      if (ch === '"') {
+        inQuotes = true;
+      } else if (ch === delimiter) {
+        currentRow.push(currentField);
+        currentField = "";
+      } else if (ch === "\r") {
+        if (text[i + 1] === "\n") i++;
+        currentRow.push(currentField);
+        rows.push(currentRow);
+        currentRow = [];
+        currentField = "";
+      } else if (ch === "\n") {
+        currentRow.push(currentField);
+        rows.push(currentRow);
+        currentRow = [];
+        currentField = "";
+      } else {
+        currentField += ch;
+      }
+    }
+
+    if (currentField.length > 0 || currentRow.length > 0) {
+      currentRow.push(currentField);
+      rows.push(currentRow);
+    }
+
+    return rows;
+  }
+
+  function parseVolumeNumber(raw) {
+    const n = Number.parseInt(String(raw ?? "").trim(), 10);
+    return Number.isFinite(n) && n >= 0 ? n : 0;
+  }
+
+  function normalizeStatus(raw) {
+    const val = String(raw || "").trim();
+    if (/^complete(d)?$/i.test(val)) return "Complete";
+    if (/^ongoing\s+up\s+to\s+date$/i.test(val)) return "Ongoing up to date";
+    if (/^incomplete$/i.test(val)) return "Incomplete";
+    return val || "Incomplete";
+  }
+
+  function sanitizeRow(rawRecord) {
+    const slug = buildRowSlug(rawRecord);
+    const clean = { slug };
+    for (const field of ALLOWED_SHEET_FIELDS) {
+      clean[field] = String(rawRecord[field] ?? "").trim();
+    }
+    clean.Volumes_total = parseVolumeNumber(clean.Volumes_total);
+    clean.Volumes_owned = parseVolumeNumber(clean.Volumes_owned);
+    clean.Status = normalizeStatus(clean.Status);
+    return clean;
+  }
+
+  function parseSheetCsv(rawText, contentType = "", url = "") {
+    const delimiter = detectDelimiter(rawText, contentType, url);
+    const matrix = parseDelimitedText(rawText, delimiter);
+    if (matrix.length === 0) return [];
+
+    const headers = matrix[0].map((h) => h.trim());
+    const records = [];
+
+    for (let i = 1; i < matrix.length; i++) {
+      const cells = matrix[i];
+      if (!cells || cells.every((c) => c.trim() === "")) continue;
+
+      const rawRecord = {};
+      for (let j = 0; j < headers.length; j++) {
+        const key = headers[j];
+        if (key) {
+          rawRecord[key] = (cells[j] ?? "").trim();
+        }
+      }
+      if (!rawRecord.Title) continue;
+      records.push(sanitizeRow(rawRecord));
+    }
+
+    return records;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Date / Activity Badges & Metadata Helpers
+  // ---------------------------------------------------------------------------
+
+  function daysSinceDateString(dateStr) {
+    if (!dateStr || typeof dateStr !== "string") return Infinity;
+    const match = dateStr.trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!match) return Infinity;
+    const targetUtc = Date.UTC(
+      Number(match[1]),
+      Number(match[2]) - 1,
+      Number(match[3])
+    );
+    const now = new Date();
+    const todayUtc = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+    return (todayUtc - targetUtc) / 86400000;
+  }
+
+  function isWithinRecentWindow(dateStr) {
+    const diff = daysSinceDateString(dateStr);
+    return diff >= -1 && diff <= RECENT_DAYS_WINDOW;
+  }
+
+  function getActivityBadge(item) {
+    const meta = state.metaMap[item.slug];
+    if (!meta) {
+      return { type: "new", label: "NEW" };
+    }
+    if (isWithinRecentWindow(meta.added_at)) {
+      return { type: "new", label: "NEW" };
+    }
+    if (isWithinRecentWindow(meta.updated_at)) {
+      return { type: "vol", label: "+VOL" };
+    }
+    return null;
+  }
+
+  function getDisplayTitle(item, lang = state.lang) {
+    if (lang === "romaji") {
+      return item.Title_jp || item.Title_en || item.Title || "Untitled";
+    }
+    if (lang === "it") {
+      return item.Title || item.Title_en || item.Title_jp || "Untitled";
+    }
+    // EN default with automatic fallback to Title_jp Romaji when Title_en is blank
+    return item.Title_en || item.Title_jp || item.Title || "Untitled";
+  }
+
+  function getAuthorSummary(item) {
+    const orig = item.Original_creator;
+    const story = item.Story_author;
+    const art = item.Art_author;
+    const nonEmpty = [orig, story, art].filter(Boolean);
+    if (nonEmpty.length === 0) return "Unknown Creator";
+
+    const unique = new Set(nonEmpty.map((n) => n.toLowerCase()));
+    if (unique.size === 1) {
+      return nonEmpty[0];
+    }
+    if (orig && art && orig.toLowerCase() !== art.toLowerCase()) {
+      return `Creator: ${orig} · Art: ${art}`;
+    }
+    if (orig && story && orig.toLowerCase() !== story.toLowerCase()) {
+      return `Creator: ${orig} · Story: ${story}`;
+    }
+    if (story && art && story.toLowerCase() !== art.toLowerCase()) {
+      return `Story: ${story} · Art: ${art}`;
+    }
+    return art || orig || story;
+  }
+
+  function getStatusMeta(item) {
+    const owned = item.Volumes_owned;
+    const total = item.Volumes_total;
+    if (item.Status === "Complete") {
+      const denom = total || owned;
+      return {
+        key: "complete",
+        cls: "status-complete",
+        pillText: `${owned}/${denom}`,
+        missing: 0,
+      };
+    }
+    if (item.Status === "Ongoing up to date") {
+      const denom = total > 0 ? `/${total}` : "";
+      return {
+        key: "ongoing",
+        cls: "status-ongoing",
+        pillText: `${owned}${denom} · Up to date`,
+        missing: 0,
+      };
+    }
+    const missing = Math.max(0, total - owned);
+    const missingPart = missing > 0 ? ` · -${missing}` : "";
+    return {
+      key: "incomplete",
+      cls: "status-incomplete",
+      pillText: `${owned}/${total}${missingPart}`,
+      missing,
+    };
+  }
+
+  function getCoverCandidates(slug) {
+    if (state.coverExtResolved.has(slug)) {
+      const cached = state.coverExtResolved.get(slug);
+      return cached ? [cached] : [];
+    }
+
+    const meta = state.metaMap[slug];
+    const orderedExts = [];
+
+    if (meta && meta.cover_url) {
+      try {
+        const pathname = new URL(meta.cover_url).pathname.toLowerCase();
+        const dotIdx = pathname.lastIndexOf(".");
+        if (dotIdx !== -1) {
+          const ext = pathname.slice(dotIdx);
+          if (COVER_EXTENSIONS.includes(ext)) {
+            orderedExts.push(ext);
+          }
+        }
+      } catch {
+        // ignore invalid url
+      }
+    }
+
+    for (const ext of COVER_EXTENSIONS) {
+      if (!orderedExts.includes(ext)) orderedExts.push(ext);
+    }
+
+    return orderedExts.map((ext) => `./covers/${slug}${ext}`);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Local Storage Caching & Live Data Fetching
+  // ---------------------------------------------------------------------------
+
+  function readStorageJson(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      if (!raw) return fallback;
+      return JSON.parse(raw);
+    } catch {
+      return fallback;
+    }
+  }
+
+  function writeStorageJson(key, value) {
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+    } catch {
+      // ignore quota/private-mode errors
+    }
+  }
+
+  function showStatusBanner(message) {
+    dom.statusBanner.textContent = message;
+    dom.statusBanner.classList.remove("hidden");
+  }
+
+  function hideStatusBanner() {
+    dom.statusBanner.classList.add("hidden");
+    dom.statusBanner.textContent = "";
+  }
+
+  async function fetchJsonQuiet(url) {
+    const res = await fetch(url, { cache: "no-cache" });
+    if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
+    return res.json();
+  }
+
+  async function resolveSheetUrl() {
+    if (DEFAULT_SHEET_CSV_URL) return DEFAULT_SHEET_CSV_URL;
+    const cfg = await fetchJsonQuiet("./config.json");
+    if (cfg && cfg.sheetCsvUrl) return String(cfg.sheetCsvUrl).trim();
+    throw new Error("No sheetCsvUrl configured.");
+  }
+
+  function hydrateFromCache() {
+    const cachedMeta = readStorageJson(CACHE_KEYS.meta, null);
+    const cachedWrapped = readStorageJson(CACHE_KEYS.wrapped, null);
+    const cachedRows = readStorageJson(CACHE_KEYS.csvRows, null);
+
+    if (cachedMeta && typeof cachedMeta === "object") {
+      state.metaMap = cachedMeta;
+    }
+    if (cachedWrapped && typeof cachedWrapped === "object") {
+      state.wrappedLog = cachedWrapped;
+    }
+    if (Array.isArray(cachedRows) && cachedRows.length > 0) {
+      state.items = cachedRows.map(sanitizeRow);
+      populateFilterDropdowns();
+      applyFiltersAndRender();
+      return true;
+    }
+    return false;
+  }
+
+  async function loadLiveData(hadCache) {
+    const [metaResult, wrappedResult, sheetResult] = await Promise.allSettled([
+      fetchJsonQuiet("./data/manga_meta.json"),
+      fetchJsonQuiet("./data/wrapped_log.json"),
+      (async () => {
+        const sheetUrl = await resolveSheetUrl();
+        const res = await fetch(sheetUrl);
+        if (!res.ok) throw new Error(`Sheet HTTP ${res.status}`);
+        const contentType = res.headers.get("content-type") || "";
+        const text = await res.text();
+        return parseSheetCsv(text, contentType, sheetUrl);
+      })(),
+    ]);
+
+    if (metaResult.status === "fulfilled" && metaResult.value) {
+      state.metaMap = metaResult.value;
+      writeStorageJson(CACHE_KEYS.meta, state.metaMap);
+    }
+
+    if (wrappedResult.status === "fulfilled" && wrappedResult.value) {
+      state.wrappedLog = wrappedResult.value;
+      writeStorageJson(CACHE_KEYS.wrapped, state.wrappedLog);
+    }
+
+    if (sheetResult.status === "fulfilled" && Array.isArray(sheetResult.value) && sheetResult.value.length > 0) {
+      state.items = sheetResult.value;
+      writeStorageJson(CACHE_KEYS.csvRows, state.items);
+      hideStatusBanner();
+      populateFilterDropdowns();
+      applyFiltersAndRender();
+    } else if (hadCache) {
+      showStatusBanner("Showing cached collection — live Google Sheet is temporarily unreachable.");
+      // Still re-render in case fresh manga_meta.json loaded
+      populateFilterDropdowns();
+      applyFiltersAndRender();
+    } else {
+      showStatusBanner("Unable to load collection from Google Sheets. Please check your connection or config.json.");
+      state.items = [];
+      applyFiltersAndRender();
+    }
+
+    // Reconcile any deep link (#manga= or #wrapped=) after data loads
+    handleDeepLinkAfterLoad();
+  }
+
+  // ---------------------------------------------------------------------------
+  // Theme & Language Management
+  // ---------------------------------------------------------------------------
+
+  function initTheme() {
+    const saved = localStorage.getItem(CACHE_KEYS.theme);
+    const theme = saved === "dark" ? "dark" : "light";
+    setTheme(theme, false);
+  }
+
+  function setTheme(theme, persist = true) {
+    state.theme = theme === "dark" ? "dark" : "light";
+    document.documentElement.setAttribute("data-theme", state.theme);
+    if (dom.themeMeta) {
+      dom.themeMeta.setAttribute("content", state.theme === "dark" ? "#000000" : "#f8fafc");
+    }
+    if (dom.themeToggleBtn) {
+      dom.themeToggleBtn.setAttribute(
+        "aria-label",
+        state.theme === "dark" ? "Switch to Clean White theme" : "Switch to AMOLED Dark theme"
+      );
+    }
+    if (persist) {
+      try {
+        localStorage.setItem(CACHE_KEYS.theme, state.theme);
+      } catch {
+        // ignore
+      }
+    }
+    if (!dom.shareModal.classList.contains("hidden")) {
+      renderShareCanvas();
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // URL Hash State Synchronization
+  // ---------------------------------------------------------------------------
+
+  function parseHashIntoState() {
+    const rawHash = window.location.hash.replace(/^#/, "");
+    if (!rawHash) return;
+
+    const params = new URLSearchParams(rawHash);
+
+    state.lang = ["en", "romaji", "it"].includes(params.get("lang")) ? params.get("lang") : "en";
+    state.view = params.get("view") === "creator" ? "creator" : "grid";
+    state.creator = params.get("creator") || "all";
+    state.artist = params.get("artist") || "all";
+    state.status = params.get("status") || "all";
+    state.search = params.get("q") || "";
+    state.sort = params.get("sort") || "title-asc";
+
+    const filters = params.getAll("filter").flatMap((f) => f.split(",")).filter(Boolean);
+    state.inProgressOnly = filters.includes("in-progress");
+    state.recentOnly = filters.includes("recent");
+
+    if (state.inProgressOnly && state.status === "Complete") {
+      state.status = "all";
+    }
+
+    state.activeModalSlug = params.get("manga") || null;
+    state.wrappedYear = params.get("wrapped") || null;
+  }
+
+  function syncControlsFromState() {
+    dom.langSwitcher.querySelectorAll(".seg-btn").forEach((btn) => {
+      btn.classList.toggle("is-active", btn.dataset.lang === state.lang);
+    });
+    dom.viewSwitcher.querySelectorAll(".seg-btn").forEach((btn) => {
+      btn.classList.toggle("is-active", btn.dataset.view === state.view);
+    });
+
+    dom.inProgressPill.classList.toggle("is-active", state.inProgressOnly);
+    dom.inProgressPill.setAttribute("aria-pressed", String(state.inProgressOnly));
+    dom.copyMissingBtn.classList.toggle("hidden", !state.inProgressOnly);
+
+    dom.searchInput.value = state.search;
+    dom.searchClearBtn.classList.toggle("hidden", !state.search);
+
+    dom.statusFilter.value = state.status;
+    dom.recentFilter.value = state.recentOnly ? "recent" : "all";
+    dom.sortSelect.value = state.sort;
+
+    if ([...dom.creatorFilter.options].some((o) => o.value === state.creator)) {
+      dom.creatorFilter.value = state.creator;
+    } else {
+      dom.creatorFilter.value = "all";
+    }
+    if ([...dom.artistFilter.options].some((o) => o.value === state.artist)) {
+      dom.artistFilter.value = state.artist;
+    } else {
+      dom.artistFilter.value = "all";
+    }
+
+    dom.creatorSortBar.classList.toggle("hidden", state.view !== "creator");
+  }
+
+  function updateHashFromState() {
+    const params = new URLSearchParams();
+    if (state.lang !== "en") params.set("lang", state.lang);
+    if (state.view !== "grid") params.set("view", state.view);
+    if (state.creator !== "all") params.set("creator", state.creator);
+    if (state.artist !== "all") params.set("artist", state.artist);
+    if (state.status !== "all") params.set("status", state.status);
+
+    const filterFlags = [];
+    if (state.inProgressOnly) filterFlags.push("in-progress");
+    if (state.recentOnly) filterFlags.push("recent");
+    if (filterFlags.length > 0) params.set("filter", filterFlags.join(","));
+
+    if (state.search.trim()) params.set("q", state.search.trim());
+    if (state.sort !== "title-asc") params.set("sort", state.sort);
+    if (state.activeModalSlug) params.set("manga", state.activeModalSlug);
+    if (state.wrappedYear) params.set("wrapped", state.wrappedYear);
+
+    const qs = params.toString();
+    const targetHash = qs ? `#${qs}` : "";
+    if (window.location.hash !== targetHash) {
+      history.replaceState(null, "", targetHash || window.location.pathname + window.location.search);
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Dropdown Population, Filtering & Sorting
+  // ---------------------------------------------------------------------------
+
+  function populateFilterDropdowns() {
+    const creatorCounts = new Map();
+    const artistCounts = new Map();
+
+    for (const item of state.items) {
+      if (item.Original_creator) {
+        creatorCounts.set(
+          item.Original_creator,
+          (creatorCounts.get(item.Original_creator) || 0) + 1
+        );
+      }
+      if (item.Art_author) {
+        artistCounts.set(item.Art_author, (artistCounts.get(item.Art_author) || 0) + 1);
+      }
+    }
+
+    const sortedCreators = [...creatorCounts.keys()].sort((a, b) => a.localeCompare(b));
+    const sortedArtists = [...artistCounts.keys()].sort((a, b) => a.localeCompare(b));
+
+    fillSelectOptions(dom.creatorFilter, "All Creators", sortedCreators, creatorCounts);
+    fillSelectOptions(dom.artistFilter, "All Artists", sortedArtists, artistCounts);
+
+    syncControlsFromState();
+  }
+
+  function fillSelectOptions(selectEl, allLabel, values, countsMap) {
+    const prevVal = selectEl.value;
+    const frag = document.createDocumentFragment();
+    const allOpt = document.createElement("option");
+    allOpt.value = "all";
+    allOpt.textContent = allLabel;
+    frag.appendChild(allOpt);
+
+    for (const val of values) {
+      const opt = document.createElement("option");
+      opt.value = val;
+      opt.textContent = `${val} (${countsMap.get(val)})`;
+      frag.appendChild(opt);
+    }
+
+    selectEl.replaceChildren(frag);
+    if (values.includes(prevVal)) {
+      selectEl.value = prevVal;
+    }
+  }
+
+  function matchesBaseFilters(item, { ignoreStatus = false } = {}) {
+    if (state.creator !== "all" && item.Original_creator !== state.creator) {
+      return false;
+    }
+    if (state.artist !== "all" && item.Art_author !== state.artist) {
+      return false;
+    }
+    if (state.recentOnly && !getActivityBadge(item)) {
+      return false;
+    }
+
+    const q = state.search.trim().toLowerCase();
+    if (q) {
+      const haystack = [
+        item.Title_en,
+        item.Title_jp,
+        item.Title_ja,
+        item.Title,
+        item.Original_creator,
+        item.Story_author,
+        item.Art_author,
+      ]
+        .join("\n")
+        .toLowerCase();
+      if (!haystack.includes(q)) return false;
+    }
+
+    if (!ignoreStatus) {
+      if (state.inProgressOnly) {
+        if (item.Status !== "Incomplete" && item.Status !== "Ongoing up to date") {
+          return false;
+        }
+      }
+      if (state.status !== "all" && item.Status !== state.status) {
+        return false;
+      }
+    }
+
+    return true;
+  }
+
+  function sortItems(items) {
+    const list = [...items];
+    list.sort((a, b) => {
+      const metaA = state.metaMap[a.slug];
+      const metaB = state.metaMap[b.slug];
+
+      switch (state.sort) {
+        case "year-asc": {
+          const yA = metaA?.jp_start_year ?? Number.POSITIVE_INFINITY;
+          const yB = metaB?.jp_start_year ?? Number.POSITIVE_INFINITY;
+          if (yA !== yB) return yA - yB;
+          return getDisplayTitle(a).localeCompare(getDisplayTitle(b));
+        }
+        case "year-desc": {
+          const yA = metaA?.jp_start_year ?? Number.NEGATIVE_INFINITY;
+          const yB = metaB?.jp_start_year ?? Number.NEGATIVE_INFINITY;
+          if (yA !== yB) return yB - yA;
+          return getDisplayTitle(a).localeCompare(getDisplayTitle(b));
+        }
+        case "owned-desc": {
+          if (b.Volumes_owned !== a.Volumes_owned) {
+            return b.Volumes_owned - a.Volumes_owned;
+          }
+          return getDisplayTitle(a).localeCompare(getDisplayTitle(b));
+        }
+        case "missing-desc": {
+          const mA = getStatusMeta(a).missing;
+          const mB = getStatusMeta(b).missing;
+          if (mB !== mA) return mB - mA;
+          return getDisplayTitle(a).localeCompare(getDisplayTitle(b));
+        }
+        case "title-asc":
+        default:
+          return getDisplayTitle(a).localeCompare(getDisplayTitle(b));
+      }
+    });
+    return list;
+  }
+
+  function applyFiltersAndRender() {
+    // Live badge count for In Progress & Ongoing pill (matching current non-status filters)
+    const activePoolCount = state.items.filter(
+      (item) =>
+        matchesBaseFilters(item, { ignoreStatus: true }) &&
+        (item.Status === "Incomplete" || item.Status === "Ongoing up to date")
+    ).length;
+    dom.inProgressCount.textContent = String(activePoolCount);
+
+    const matched = state.items.filter((item) => matchesBaseFilters(item));
+    state.filteredItems = sortItems(matched);
+
+    updateKpis(state.filteredItems);
+    updateFilterIndicators();
+    renderShelf();
+    updateHashFromState();
+  }
+
+  function updateFilterIndicators() {
+    let activeCount = 0;
+    if (state.search.trim()) activeCount++;
+    if (state.status !== "all") activeCount++;
+    if (state.creator !== "all") activeCount++;
+    if (state.artist !== "all") activeCount++;
+    if (state.recentOnly) activeCount++;
+    if (state.sort !== "title-asc") activeCount++;
+
+    dom.mobileFilterBadge.textContent = String(activeCount);
+    dom.mobileFilterBadge.classList.toggle("hidden", activeCount === 0);
+
+    const hasAnyResettable = activeCount > 0 || state.inProgressOnly;
+    dom.resetFiltersBtn.classList.toggle("hidden", !hasAnyResettable);
+
+    const totalCount = state.items.length;
+    const shownCount = state.filteredItems.length;
+    dom.resultsSummary.textContent =
+      shownCount === totalCount
+        ? `Showing all ${totalCount} series`
+        : `Showing ${shownCount} of ${totalCount} series`;
+  }
+
+  // ---------------------------------------------------------------------------
+  // KPI Calculations (Strictly compliant with completion & missing rules)
+  // ---------------------------------------------------------------------------
+
+  function updateKpis(items) {
+    const seriesCount = items.length;
+    let volumesOwned = 0;
+    let completeCount = 0;
+    let upToDateOrComplete = 0;
+    let volumesRemaining = 0;
+    let incompleteCount = 0;
+
+    for (const item of items) {
+      volumesOwned += item.Volumes_owned;
+      if (item.Status === "Complete") {
+        completeCount++;
+        upToDateOrComplete++;
+      } else if (item.Status === "Ongoing up to date") {
+        upToDateOrComplete++;
+      } else if (item.Status === "Incomplete") {
+        incompleteCount++;
+        volumesRemaining += Math.max(0, item.Volumes_total - item.Volumes_owned);
+      }
+    }
+
+    const rate = seriesCount > 0 ? (upToDateOrComplete / seriesCount) * 100 : 0;
+
+    dom.kpiVolumesOwned.textContent = volumesOwned.toLocaleString();
+    dom.kpiVolumesSub.textContent = `Across ${seriesCount} ${seriesCount === 1 ? "series" : "series"}`;
+
+    dom.kpiSeriesCount.textContent = seriesCount.toLocaleString();
+    dom.kpiSeriesSub.textContent = `${completeCount} Complete`;
+
+    dom.kpiCompletionRate.textContent = `${rate.toFixed(seriesCount > 0 && rate % 1 !== 0 ? 1 : 0)}%`;
+    dom.kpiCompletionSub.textContent = `${upToDateOrComplete} of ${seriesCount} complete or up to date`;
+
+    dom.kpiVolumesRemaining.textContent = volumesRemaining.toLocaleString();
+    dom.kpiRemainingSub.textContent =
+      incompleteCount > 0
+        ? `Across ${incompleteCount} incomplete ${incompleteCount === 1 ? "series" : "series"}`
+        : "No incomplete series";
+  }
+
+  // ---------------------------------------------------------------------------
+  // Card & Shelf Rendering
+  // ---------------------------------------------------------------------------
+
+  function createFallbackCoverElement(title, author) {
+    const fallback = document.createElement("div");
+    fallback.className = "cover-fallback";
+
+    const titleEl = document.createElement("div");
+    titleEl.className = "cover-fallback-title";
+    titleEl.textContent = title;
+
+    const authorEl = document.createElement("div");
+    authorEl.className = "cover-fallback-author";
+    authorEl.textContent = author || "Unknown Artist";
+
+    fallback.append(titleEl, authorEl);
+    return fallback;
+  }
+
+  function createProgressiveCoverImage(item, title, { lazy = true } = {}) {
+    const candidates = getCoverCandidates(item.slug);
+    if (candidates.length === 0) {
+      return createFallbackCoverElement(title, item.Art_author);
+    }
+
+    const img = document.createElement("img");
+    img.className = "cover-img";
+    img.alt = `${title} cover`;
+    if (lazy) img.loading = "lazy";
+    img.decoding = "async";
+
+    let idx = 0;
+    img.src = candidates[idx];
+
+    img.addEventListener("load", () => {
+      state.coverExtResolved.set(item.slug, candidates[idx]);
+    });
+
+    img.addEventListener("error", () => {
+      idx++;
+      if (idx < candidates.length) {
+        img.src = candidates[idx];
+      } else {
+        state.coverExtResolved.set(item.slug, null);
+        img.replaceWith(createFallbackCoverElement(title, item.Art_author));
+      }
+    });
+
+    return img;
+  }
+
+  function buildMangaCard(item) {
+    const displayTitle = getDisplayTitle(item);
+    const meta = state.metaMap[item.slug];
+    const statusMeta = getStatusMeta(item);
+    const activity = getActivityBadge(item);
+
+    const card = document.createElement("button");
+    card.type = "button";
+    card.className = "manga-card";
+    card.dataset.slug = item.slug;
+
+    const coverFrame = document.createElement("div");
+    coverFrame.className = "cover-frame";
+    coverFrame.appendChild(createProgressiveCoverImage(item, displayTitle, { lazy: true }));
+
+    if (activity) {
+      const actBadge = document.createElement("span");
+      actBadge.className = `badge-activity ${activity.type === "new" ? "badge-new" : "badge-vol"}`;
+      actBadge.textContent = activity.label;
+      coverFrame.appendChild(actBadge);
+    }
+
+    const progBadge = document.createElement("span");
+    progBadge.className = `badge-progress tabular-nums ${statusMeta.cls}`;
+    progBadge.textContent = statusMeta.pillText;
+    coverFrame.appendChild(progBadge);
+
+    const footer = document.createElement("div");
+    footer.className = "card-footer";
+
+    const titleEl = document.createElement("h3");
+    titleEl.className = "card-title";
+    titleEl.textContent = displayTitle;
+    titleEl.title = displayTitle;
+
+    const metaRow = document.createElement("div");
+    metaRow.className = "card-meta-row";
+
+    const authorEl = document.createElement("span");
+    authorEl.className = "card-author";
+    const authorText = getAuthorSummary(item);
+    authorEl.textContent = authorText;
+    authorEl.title = authorText;
+
+    metaRow.appendChild(authorEl);
+
+    if (meta?.jp_start_year != null) {
+      const yearEl = document.createElement("span");
+      yearEl.className = "card-year tabular-nums";
+      yearEl.textContent = String(meta.jp_start_year);
+      metaRow.appendChild(yearEl);
+    }
+
+    footer.append(titleEl, metaRow);
+    card.append(coverFrame, footer);
+
+    card.addEventListener("click", () => openDetailModal(item.slug));
+    return card;
+  }
+
+  function renderShelf() {
+    const items = state.filteredItems;
+
+    if (items.length === 0) {
+      const empty = document.createElement("div");
+      empty.className = "empty-state";
+
+      const h3 = document.createElement("h3");
+      h3.textContent =
+        state.items.length === 0 ? "No manga loaded yet" : "No series match your current filters";
+
+      const p = document.createElement("p");
+      p.textContent =
+        state.items.length === 0
+          ? "Check your sheetCsvUrl configuration or network connection."
+          : "Try clearing a filter or adjusting your search terms.";
+
+      empty.append(h3, p);
+
+      if (state.items.length > 0) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "btn btn-secondary";
+        btn.textContent = "Reset All Filters";
+        btn.addEventListener("click", resetAllFilters);
+        empty.appendChild(btn);
+      }
+
+      dom.shelfContainer.replaceChildren(empty);
+      return;
+    }
+
+    if (state.view === "creator") {
+      renderCreatorGroupsView(items);
+      return;
+    }
+
+    const grid = document.createElement("div");
+    grid.className = "shelf-grid";
+    const frag = document.createDocumentFragment();
+    for (const item of items) {
+      frag.appendChild(buildMangaCard(item));
+    }
+    grid.appendChild(frag);
+    dom.shelfContainer.replaceChildren(grid);
+  }
+
+  function renderCreatorGroupsView(items) {
+    const groupsMap = new Map();
+    for (const item of items) {
+      const creator = item.Original_creator || "Unknown Creator";
+      if (!groupsMap.has(creator)) {
+        groupsMap.set(creator, { creator, items: [], volumesOwned: 0 });
+      }
+      const group = groupsMap.get(creator);
+      group.items.push(item);
+      group.volumesOwned += item.Volumes_owned;
+    }
+
+    const groups = [...groupsMap.values()];
+    groups.sort((a, b) => {
+      if (state.creatorSort === "alpha") {
+        return a.creator.localeCompare(b.creator);
+      }
+      if (b.items.length !== a.items.length) {
+        return b.items.length - a.items.length;
+      }
+      return a.creator.localeCompare(b.creator);
+    });
+
+    const container = document.createElement("div");
+    container.className = "creator-groups";
+
+    for (const group of groups) {
+      const details = document.createElement("details");
+      details.className = "creator-group";
+      details.open = true;
+
+      const summary = document.createElement("summary");
+      summary.className = "creator-group-header";
+
+      const titleWrap = document.createElement("div");
+      titleWrap.className = "creator-group-title-wrap";
+      titleWrap.innerHTML = `<svg class="creator-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>`;
+
+      const nameEl = document.createElement("h2");
+      nameEl.className = "creator-name";
+      nameEl.textContent = group.creator;
+      titleWrap.appendChild(nameEl);
+
+      const stats = document.createElement("div");
+      stats.className = "creator-stats";
+
+      const seriesChip = document.createElement("span");
+      seriesChip.className = "stat-chip tabular-nums";
+      seriesChip.textContent = `${group.items.length} ${group.items.length === 1 ? "series" : "series"}`;
+
+      const volsChip = document.createElement("span");
+      volsChip.className = "stat-chip tabular-nums";
+      volsChip.textContent = `${group.volumesOwned} vols`;
+
+      stats.append(seriesChip, volsChip);
+      summary.append(titleWrap, stats);
+
+      const body = document.createElement("div");
+      body.className = "creator-group-body";
+      const grid = document.createElement("div");
+      grid.className = "shelf-grid";
+      for (const item of group.items) {
+        grid.appendChild(buildMangaCard(item));
+      }
+      body.appendChild(grid);
+
+      details.append(summary, body);
+      container.appendChild(details);
+    }
+
+    dom.shelfContainer.replaceChildren(container);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Series Detail Modal
+  // ---------------------------------------------------------------------------
+
+  function openDetailModal(slug) {
+    const item = state.items.find((x) => x.slug === slug);
+    if (!item) return;
+
+    state.activeModalSlug = slug;
+    updateHashFromState();
+
+    const meta = state.metaMap[slug];
+    const displayTitle = getDisplayTitle(item);
+    const statusMeta = getStatusMeta(item);
+    const activity = getActivityBadge(item);
+
+    // Cover
+    dom.detailCoverFrame.replaceChildren(
+      createProgressiveCoverImage(item, displayTitle, { lazy: false })
+    );
+
+    // Badges
+    const badgesFrag = document.createDocumentFragment();
+    const stBadge = document.createElement("span");
+    stBadge.className = `inline-badge ${statusMeta.cls}`;
+    stBadge.textContent = item.Status;
+    badgesFrag.appendChild(stBadge);
+
+    if (activity) {
+      const actBadge = document.createElement("span");
+      actBadge.className = `inline-badge ${activity.type === "new" ? "badge-new" : "badge-vol"}`;
+      actBadge.textContent = activity.type === "new" ? "NEW (Last 30d)" : "+VOL (Updated 30d)";
+      badgesFrag.appendChild(actBadge);
+    }
+    dom.detailBadgesRow.replaceChildren(badgesFrag);
+
+    // Title & 4 Title Variants
+    dom.detailTitle.textContent = displayTitle;
+    const titleRows = [
+      ["English", item.Title_en || "—"],
+      ["Romaji", item.Title_jp || "—"],
+      ["Japanese", item.Title_ja || "—"],
+      ["Italian Edition", item.Title || "—"],
+    ];
+    const titlesFrag = document.createDocumentFragment();
+    for (const [label, value] of titleRows) {
+      const dt = document.createElement("dt");
+      dt.textContent = label;
+      const dd = document.createElement("dd");
+      dd.textContent = value;
+      titlesFrag.append(dt, dd);
+    }
+    dom.detailTitlesTable.replaceChildren(titlesFrag);
+
+    // Clickable Author Chips
+    const creditsFrag = document.createDocumentFragment();
+    const creditDefs = [
+      { role: "Original Creator", value: item.Original_creator, action: "creator" },
+      { role: "Story", value: item.Story_author, action: "story" },
+      { role: "Art", value: item.Art_author, action: "artist" },
+    ];
+    for (const c of creditDefs) {
+      if (!c.value) continue;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "credit-chip";
+      btn.title = `Filter shelf by ${c.value}`;
+      btn.innerHTML = `<span>${escapeHtml(c.role)}:</span> <strong>${escapeHtml(c.value)}</strong>`;
+      btn.addEventListener("click", () => {
+        closeDetailModal();
+        if (c.action === "creator") {
+          state.creator = c.value;
+          state.artist = "all";
+          state.search = "";
+        } else if (c.action === "artist") {
+          state.artist = c.value;
+          state.creator = "all";
+          state.search = "";
+        } else {
+          if (c.value === item.Original_creator) {
+            state.creator = c.value;
+            state.artist = "all";
+            state.search = "";
+          } else {
+            state.creator = "all";
+            state.artist = "all";
+            state.search = c.value;
+          }
+        }
+        syncControlsFromState();
+        applyFiltersAndRender();
+      });
+      creditsFrag.appendChild(btn);
+    }
+    dom.detailCredits.replaceChildren(creditsFrag);
+
+    // Progress Line 1: Library Progress
+    const libFrag = document.createDocumentFragment();
+    const libText = document.createElement("span");
+    const denom = item.Volumes_total > 0 ? item.Volumes_total : item.Volumes_owned;
+    libText.textContent = `${item.Volumes_owned} / ${denom} vols`;
+    const libPill = document.createElement("span");
+    libPill.className = `inline-badge ${statusMeta.cls}`;
+    libPill.textContent =
+      statusMeta.missing > 0 ? `${item.Status} (-${statusMeta.missing})` : item.Status;
+    libFrag.append(libText, libPill);
+    dom.detailLibraryProgress.replaceChildren(libFrag);
+
+    // Progress Line 2: Original Serialization (Japan)
+    const jpText = formatJapaneseSerialization(meta);
+    if (jpText) {
+      dom.detailJpSerialization.textContent = jpText;
+      dom.detailJpBox.classList.remove("hidden");
+    } else {
+      dom.detailJpBox.classList.add("hidden");
+    }
+
+    // Synopsis (safe paragraph text rendering)
+    const synopsisText = (meta?.synopsis_en || "").trim();
+    const synFrag = document.createDocumentFragment();
+    if (synopsisText) {
+      for (const para of synopsisText.split(/\n{2,}/)) {
+        const cleanPara = para.trim();
+        if (!cleanPara) continue;
+        const p = document.createElement("p");
+        p.textContent = cleanPara;
+        synFrag.appendChild(p);
+      }
+    } else {
+      const p = document.createElement("p");
+      p.textContent = "No English synopsis available for this entry.";
+      synFrag.appendChild(p);
+    }
+    dom.detailSynopsis.replaceChildren(synFrag);
+
+    dom.detailModal.classList.remove("hidden");
+    updateBodyScrollLock();
+    dom.detailModalClose.focus();
+  }
+
+  function formatJapaneseSerialization(meta) {
+    if (!meta) return "";
+    const start = meta.jp_start_year;
+    const end = meta.jp_end_year;
+    const vols = meta.jp_volumes;
+    if (start == null && end == null && vols == null) return "";
+
+    const parts = [];
+    if (start != null && end != null) {
+      parts.push(start === end ? `${start}` : `${start}–${end}`);
+    } else if (start != null) {
+      parts.push(`${start}–Ongoing`);
+    } else if (end != null) {
+      parts.push(`?–${end}`);
+    }
+
+    if (vols != null) {
+      parts.push(`${vols} ${vols === 1 ? "vol" : "vols"}`);
+    }
+    return parts.join(" · ");
+  }
+
+  function closeDetailModal() {
+    if (dom.detailModal.classList.contains("hidden")) return;
+    dom.detailModal.classList.add("hidden");
+    state.activeModalSlug = null;
+    updateHashFromState();
+    updateBodyScrollLock();
+  }
+
+  // ---------------------------------------------------------------------------
+  // Share Shelf Image Generator (Canvas PNG Export)
+  // ---------------------------------------------------------------------------
+
+  function buildDefaultShareTitle() {
+    const items = state.filteredItems;
+    const seriesCount = items.length;
+    const volsOwned = items.reduce((acc, x) => acc + x.Volumes_owned, 0);
+    const suffix = `${seriesCount} ${seriesCount === 1 ? "Series" : "Series"} · ${volsOwned} Volumes`;
+
+    if (state.creator !== "all") return `${state.creator} Collection — ${suffix}`;
+    if (state.artist !== "all") return `${state.artist} Shelf — ${suffix}`;
+    if (state.inProgressOnly) return `In Progress & Ongoing — ${suffix}`;
+    if (state.status !== "all") return `${state.status} — ${suffix}`;
+    if (state.recentOnly) return `Recently Added & Updated — ${suffix}`;
+    if (state.search.trim()) return `"${state.search.trim()}" — ${suffix}`;
+    return `Manga Library — ${suffix}`;
+  }
+
+  function openShareModal() {
+    state.shareTitleDirty = false;
+    dom.shareTitleInput.value = buildDefaultShareTitle();
+    dom.shareNativeBtn.classList.toggle("hidden", !canUseNativeFileShare());
+    dom.shareModal.classList.remove("hidden");
+    updateBodyScrollLock();
+    renderShareCanvas();
+  }
+
+  function closeShareModal() {
+    if (dom.shareModal.classList.contains("hidden")) return;
+    dom.shareModal.classList.add("hidden");
+    updateBodyScrollLock();
+  }
+
+  function getCanvasPalette() {
+    if (state.theme === "dark") {
+      return {
+        bg: "#000000",
+        surface: "#0d0d0d",
+        border: "#262626",
+        text: "#f1f5f9",
+        muted: "#a1a1aa",
+        accent: "#3b82f6",
+        fallbackBg: "#141414",
+        spine: "#2b2b2b",
+      };
+    }
+    return {
+      bg: "#f8fafc",
+      surface: "#ffffff",
+      border: "#e2e8f0",
+      text: "#0f172a",
+      muted: "#64748b",
+      accent: "#2563eb",
+      fallbackBg: "#eef2f6",
+      spine: "#cbd5e1",
+    };
+  }
+
+  function loadImageSafe(src) {
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = () => resolve(null);
+      img.src = src;
+    });
+  }
+
+  async function resolveCoverImageForCanvas(item) {
+    const candidates = getCoverCandidates(item.slug);
+    for (const src of candidates) {
+      const img = await loadImageSafe(src);
+      if (img) {
+        state.coverExtResolved.set(item.slug, src);
+        return img;
+      }
+    }
+    state.coverExtResolved.set(item.slug, null);
+    return null;
+  }
+
+  function drawRoundedRect(ctx, x, y, w, h, r) {
+    const radius = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + radius, y);
+    ctx.arcTo(x + w, y, x + w, y + h, radius);
+    ctx.arcTo(x + w, y + h, x, y + h, radius);
+    ctx.arcTo(x, y + h, x, y, radius);
+    ctx.arcTo(x, y, x + w, y, radius);
+    ctx.closePath();
+  }
+
+  function wrapCanvasText(ctx, text, maxWidth, maxLines) {
+    const words = String(text || "").split(/\s+/).filter(Boolean);
+    const lines = [];
+    let current = "";
+    let truncated = false;
+
+    for (let i = 0; i < words.length; i++) {
+      const word = words[i];
+      const test = current ? `${current} ${word}` : word;
+      if (ctx.measureText(test).width <= maxWidth) {
+        current = test;
+      } else {
+        if (current) lines.push(current);
+        current = word;
+        if (lines.length === maxLines) {
+          truncated = true;
+          current = "";
+          break;
+        }
+      }
+    }
+    if (current && lines.length < maxLines) {
+      lines.push(current);
+    }
+    if (truncated && lines.length > 0) {
+      let last = lines[lines.length - 1];
+      while (last.length > 1 && ctx.measureText(`${last}…`).width > maxWidth) {
+        last = last.slice(0, -1);
+      }
+      lines[lines.length - 1] = `${last}…`;
+    }
+    return lines;
+  }
+
+  function drawCanvasCoverTile(ctx, palette, item, img, x, y, w, h) {
+    ctx.save();
+    drawRoundedRect(ctx, x, y, w, h, 10);
+    ctx.clip();
+
+    if (img) {
+      // object-fit: cover
+      const scale = Math.max(w / img.width, h / img.height);
+      const dw = img.width * scale;
+      const dh = img.height * scale;
+      ctx.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+    } else {
+      ctx.fillStyle = palette.fallbackBg;
+      ctx.fillRect(x, y, w, h);
+      ctx.fillStyle = palette.spine;
+      ctx.fillRect(x + 10, y, 2, h);
+
+      ctx.fillStyle = palette.text;
+      ctx.font = "700 15px Inter, system-ui, sans-serif";
+      const lines = wrapCanvasText(ctx, getDisplayTitle(item), w - 30, 4);
+      lines.forEach((line, idx) => {
+        ctx.fillText(line, x + 20, y + 36 + idx * 20);
+      });
+
+      ctx.fillStyle = palette.muted;
+      ctx.font = "600 11px Inter, system-ui, sans-serif";
+      ctx.fillText((item.Art_author || "").slice(0, 22), x + 20, y + h - 18);
+    }
+    ctx.restore();
+
+    ctx.save();
+    drawRoundedRect(ctx, x, y, w, h, 10);
+    ctx.strokeStyle = palette.border;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  async function renderShareCanvas() {
+    const token = ++shareRenderToken;
+    dom.shareRenderingIndicator.classList.remove("hidden");
+
+    const items = state.filteredItems;
+    const palette = getCanvasPalette();
+    const titleText = dom.shareTitleInput.value.trim() || buildDefaultShareTitle();
+    const canvas = dom.shareCanvas;
+    const ctx = canvas.getContext("2d");
+
+    const totalOwned = items.reduce((sum, x) => sum + x.Volumes_owned, 0);
+    const upToDateCount = items.filter(
+      (x) => x.Status === "Complete" || x.Status === "Ongoing up to date"
+    ).length;
+    const rate = items.length > 0 ? Math.round((upToDateCount / items.length) * 100) : 0;
+
+    if (state.shareLayout === "social") {
+      // Social Card 16:9 (1920x1080), up to 24 covers (8x3)
+      const W = 1920;
+      const H = 1080;
+      canvas.width = W;
+      canvas.height = H;
+
+      const displayItems = items.slice(0, 24);
+      const images = await Promise.all(displayItems.map(resolveCoverImageForCanvas));
+      if (token !== shareRenderToken) return;
+
+      ctx.fillStyle = palette.bg;
+      ctx.fillRect(0, 0, W, H);
+
+      // Header
+      const padX = 72;
+      ctx.fillStyle = palette.text;
+      ctx.font = "800 40px Inter, system-ui, sans-serif";
+      ctx.fillText(titleText.slice(0, 74), padX, 82);
+
+      ctx.fillStyle = palette.muted;
+      ctx.font = "600 22px Inter, system-ui, sans-serif";
+      const statsLine = `${items.length} Series  ·  ${totalOwned.toLocaleString()} Volumes Owned  ·  ${rate}% Complete / Up to date`;
+      ctx.fillText(statsLine, padX, 122);
+
+      // Divider
+      ctx.fillStyle = palette.border;
+      ctx.fillRect(padX, 148, W - padX * 2, 2);
+
+      // 8x3 Cover Grid
+      const cols = 8;
+      const gapX = 24;
+      const gapY = 22;
+      const coverW = Math.floor((W - padX * 2 - gapX * (cols - 1)) / cols);
+      const coverH = Math.round(coverW * 1.5);
+      const startY = 178;
+
+      displayItems.forEach((item, i) => {
+        const col = i % cols;
+        const row = Math.floor(i / cols);
+        const x = padX + col * (coverW + gapX);
+        const y = startY + row * (coverH + gapY);
+        drawCanvasCoverTile(ctx, palette, item, images[i], x, y, coverW, coverH);
+      });
+
+      // Footer
+      ctx.fillStyle = palette.muted;
+      ctx.font = "600 18px Inter, system-ui, sans-serif";
+      const extraText =
+        items.length > displayItems.length
+          ? `+${items.length - displayItems.length} more series in collection`
+          : "Personal Manga Library";
+      ctx.fillText(extraText, padX, H - 28);
+
+      dom.shareHint.textContent = `${W}×${H} PNG · Showing ${displayItems.length} of ${items.length} filtered series`;
+    } else {
+      // Full Shelf Grid (1440px wide, 6 columns, all filtered items)
+      const W = 1440;
+      const padX = 56;
+      const cols = 6;
+      const gapX = 20;
+      const gapY = 44;
+      const coverW = Math.floor((W - padX * 2 - gapX * (cols - 1)) / cols);
+      const coverH = Math.round(coverW * 1.5);
+      const rows = Math.max(1, Math.ceil(items.length / cols));
+      const headerH = 160;
+      const footerH = 60;
+      const H = Math.min(15000, headerH + rows * (coverH + gapY) + footerH);
+
+      canvas.width = W;
+      canvas.height = H;
+
+      const images = await Promise.all(items.map(resolveCoverImageForCanvas));
+      if (token !== shareRenderToken) return;
+
+      ctx.fillStyle = palette.bg;
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.fillStyle = palette.text;
+      ctx.font = "800 34px Inter, system-ui, sans-serif";
+      ctx.fillText(titleText.slice(0, 66), padX, 74);
+
+      ctx.fillStyle = palette.muted;
+      ctx.font = "600 19px Inter, system-ui, sans-serif";
+      ctx.fillText(
+        `${items.length} Series  ·  ${totalOwned.toLocaleString()} Volumes Owned  ·  ${rate}% Complete / Up to date`,
+        padX,
+        110
+      );
+
+      ctx.fillStyle = palette.border;
+      ctx.fillRect(padX, 132, W - padX * 2, 2);
+
+      items.forEach((item, i) => {
+        const col = i % cols;
+        const row = Math.floor(i / cols);
+        const x = padX + col * (coverW + gapX);
+        const y = headerH + row * (coverH + gapY);
+        if (y + coverH > H - 20) return;
+
+        drawCanvasCoverTile(ctx, palette, item, images[i], x, y, coverW, coverH);
+
+        ctx.fillStyle = palette.text;
+        ctx.font = "600 13px Inter, system-ui, sans-serif";
+        const t = getDisplayTitle(item);
+        const truncated = t.length > 24 ? t.slice(0, 23) + "…" : t;
+        ctx.fillText(truncated, x, y + coverH + 18);
+
+        ctx.fillStyle = palette.muted;
+        ctx.font = "500 12px Inter, system-ui, sans-serif";
+        ctx.fillText(getStatusMeta(item).pillText, x, y + coverH + 34);
+      });
+
+      dom.shareHint.textContent = `${W}×${H} PNG · All ${items.length} filtered series`;
+    }
+
+    dom.shareRenderingIndicator.classList.add("hidden");
+  }
+
+  function canvasToPngBlob(canvas) {
+    return new Promise((resolve, reject) => {
+      canvas.toBlob((blob) => {
+        if (blob) resolve(blob);
+        else reject(new Error("Canvas export failed"));
+      }, "image/png");
+    });
+  }
+
+  function canUseNativeFileShare() {
+    if (typeof navigator.canShare !== "function" || typeof File === "undefined") {
+      return false;
+    }
+    try {
+      const dummy = new File([""], "shelf.png", { type: "image/png" });
+      return navigator.canShare({ files: [dummy] });
+    } catch {
+      return false;
+    }
+  }
+
+  async function handleCopyShareImage() {
+    try {
+      if (!navigator.clipboard || typeof ClipboardItem === "undefined") {
+        showToast("Clipboard image copy is not supported in this browser.");
+        return;
+      }
+      const blob = await canvasToPngBlob(dom.shareCanvas);
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+      showToast("Shelf image copied to clipboard");
+    } catch {
+      showToast("Could not copy image to clipboard — try Download PNG.");
+    }
+  }
+
+  async function handleDownloadShareImage() {
+    try {
+      const blob = await canvasToPngBlob(dom.shareCanvas);
+      triggerBlobDownload(blob, `manga-shelf-${state.shareLayout}.png`);
+      showToast("PNG downloaded");
+    } catch {
+      showToast("Failed to export PNG.");
+    }
+  }
+
+  async function handleNativeShareImage() {
+    try {
+      const blob = await canvasToPngBlob(dom.shareCanvas);
+      const file = new File([blob], "manga-shelf.png", { type: "image/png" });
+      await navigator.share({
+        title: dom.shareTitleInput.value.trim() || "Manga Library Shelf",
+        files: [file],
+      });
+    } catch (err) {
+      if (err?.name !== "AbortError") {
+        showToast("Native share unavailable on this device.");
+      }
+    }
+  }
+
+  function triggerBlobDownload(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Hidden Personal "Manga Wrapped" View (#wrapped=YYYY or triple-click year)
+  // ---------------------------------------------------------------------------
+
+  function getAvailableWrappedYears() {
+    return Object.keys(state.wrappedLog || {})
+      .filter((k) => /^\d{4}$/.test(k))
+      .sort((a, b) => Number(b) - Number(a));
+  }
+
+  function computeWrappedStats(yearKey) {
+    const bucket = state.wrappedLog?.[yearKey];
+    if (!bucket) return null;
+
+    const newSeries = Array.isArray(bucket.new_series) ? bucket.new_series : [];
+    const volumesAdded = Array.isArray(bucket.volumes_added) ? bucket.volumes_added : [];
+    const seriesCompleted = Array.isArray(bucket.series_completed) ? bucket.series_completed : [];
+
+    let totalVolumes = 0;
+    const artistVols = new Map();
+    const creatorVols = new Map();
+    const mosaicMap = new Map();
+
+    const recordAuthor = (map, key, vols) => {
+      if (!key) return;
+      map.set(key, (map.get(key) || 0) + vols);
+    };
+
+    for (const ev of newSeries) {
+      const vols = Number(ev.volumes_added) || 0;
+      totalVolumes += vols;
+      recordAuthor(artistVols, ev.art_author, vols);
+      recordAuthor(creatorVols, ev.original_creator, vols);
+      if (ev.slug) {
+        mosaicMap.set(ev.slug, {
+          slug: ev.slug,
+          title: ev.title_en || ev.title_jp || ev.slug,
+          art_author: ev.art_author || "",
+          badge: `+${vols} vols`,
+        });
+      }
+    }
+
+    for (const ev of volumesAdded) {
+      const delta = Number(ev.delta) || 0;
+      totalVolumes += delta;
+      recordAuthor(artistVols, ev.art_author, delta);
+      recordAuthor(creatorVols, ev.original_creator, delta);
+      if (ev.slug) {
+        const existing = mosaicMap.get(ev.slug);
+        mosaicMap.set(ev.slug, {
+          slug: ev.slug,
+          title: ev.title_en || ev.title_jp || ev.slug,
+          art_author: ev.art_author || "",
+          badge: existing ? existing.badge : `+${delta} vols`,
+        });
+      }
+    }
+
+    for (const ev of seriesCompleted) {
+      if (ev.slug && !mosaicMap.has(ev.slug)) {
+        mosaicMap.set(ev.slug, {
+          slug: ev.slug,
+          title: ev.title_en || ev.title_jp || ev.slug,
+          art_author: ev.art_author || "",
+          badge: "Completed",
+        });
+      }
+    }
+
+    const pickTop = (map) => {
+      let bestName = "—";
+      let bestVols = 0;
+      for (const [name, vols] of map.entries()) {
+        if (vols > bestVols) {
+          bestName = name;
+          bestVols = vols;
+        }
+      }
+      return { name: bestName, vols: bestVols };
+    };
+
+    return {
+      yearKey,
+      totalVolumes,
+      newSeriesCount: newSeries.length,
+      completedCount: seriesCompleted.length,
+      topArtist: pickTop(artistVols),
+      topCreator: pickTop(creatorVols),
+      mosaicItems: [...mosaicMap.values()],
+    };
+  }
+
+  function openWrappedModal(requestedYear) {
+    const years = getAvailableWrappedYears();
+    const chosenYear =
+      requestedYear && /^\d{4}$/.test(requestedYear)
+        ? requestedYear
+        : years[0] || String(new Date().getFullYear());
+
+    state.wrappedYear = chosenYear;
+    updateHashFromState();
+
+    // Year selector if multiple years exist
+    if (years.length > 0) {
+      const frag = document.createDocumentFragment();
+      const optionYears = years.includes(chosenYear) ? years : [chosenYear, ...years];
+      for (const yr of optionYears) {
+        const opt = document.createElement("option");
+        opt.value = yr;
+        opt.textContent = yr;
+        frag.appendChild(opt);
+      }
+      dom.wrappedYearSelect.replaceChildren(frag);
+      dom.wrappedYearSelect.value = chosenYear;
+      dom.wrappedYearSelect.classList.remove("hidden");
+    } else {
+      dom.wrappedYearSelect.classList.add("hidden");
+    }
+
+    renderWrappedBody(chosenYear);
+    dom.wrappedModal.classList.remove("hidden");
+    updateBodyScrollLock();
+  }
+
+  function renderWrappedBody(yearKey) {
+    dom.wrappedTitle.textContent = `Manga Wrapped · ${yearKey}`;
+    const stats = computeWrappedStats(yearKey);
+
+    if (!stats || (stats.totalVolumes === 0 && stats.newSeriesCount === 0 && stats.completedCount === 0)) {
+      dom.wrappedExportBtn.classList.add("hidden");
+      const empty = document.createElement("div");
+      empty.className = "empty-state";
+      const h3 = document.createElement("h3");
+      h3.textContent = `No Wrapped entries logged for ${yearKey} yet`;
+      const p = document.createElement("p");
+      p.textContent =
+        "Annual tracking records new series, volume additions, and completions in data/wrapped_log.json starting in 2027.";
+      empty.append(h3, p);
+      dom.wrappedBody.replaceChildren(empty);
+      return;
+    }
+
+    dom.wrappedExportBtn.classList.remove("hidden");
+
+    const kpiRow = document.createElement("div");
+    kpiRow.className = "wrapped-kpi-row";
+
+    const cards = [
+      {
+        label: "Volumes Acquired",
+        value: stats.totalVolumes.toLocaleString(),
+        sub: `Added in ${yearKey}`,
+      },
+      {
+        label: "New Series Started",
+        value: stats.newSeriesCount.toLocaleString(),
+        sub: "First added to shelf",
+      },
+      {
+        label: "Series Completed",
+        value: stats.completedCount.toLocaleString(),
+        sub: "Finished runs",
+      },
+      {
+        label: "Top Artist Collected",
+        value: stats.topArtist.name,
+        sub:
+          stats.topCreator.name !== "—" && stats.topCreator.name !== stats.topArtist.name
+            ? `${stats.topArtist.vols} vols · Top Creator: ${stats.topCreator.name}`
+            : `${stats.topArtist.vols} volumes collected`,
+      },
+    ];
+
+    for (const c of cards) {
+      const card = document.createElement("div");
+      card.className = "wrapped-stat-card";
+      const lbl = document.createElement("div");
+      lbl.className = "wrapped-stat-label";
+      lbl.textContent = c.label;
+      const val = document.createElement("div");
+      val.className = "wrapped-stat-value tabular-nums";
+      val.textContent = c.value;
+      const sub = document.createElement("div");
+      sub.className = "wrapped-stat-sub";
+      sub.textContent = c.sub;
+      card.append(lbl, val, sub);
+      kpiRow.appendChild(card);
+    }
+
+    const heading = document.createElement("h3");
+    heading.className = "section-mini-label";
+    heading.textContent = `Series Collected & Updated in ${yearKey} (${stats.mosaicItems.length})`;
+
+    const mosaic = document.createElement("div");
+    mosaic.className = "wrapped-mosaic-grid";
+    for (const m of stats.mosaicItems) {
+      const tile = document.createElement("div");
+      tile.className = "wrapped-mosaic-item";
+      tile.title = m.title;
+      const pseudoItem = { slug: m.slug, Art_author: m.art_author };
+      tile.appendChild(createProgressiveCoverImage(pseudoItem, m.title, { lazy: true }));
+
+      const badge = document.createElement("span");
+      badge.className = "wrapped-mosaic-badge tabular-nums";
+      badge.textContent = m.badge;
+      tile.appendChild(badge);
+
+      tile.addEventListener("click", () => {
+        if (state.items.some((x) => x.slug === m.slug)) {
+          closeWrappedModal();
+          openDetailModal(m.slug);
+        }
+      });
+      mosaic.appendChild(tile);
+    }
+
+    dom.wrappedBody.replaceChildren(kpiRow, heading, mosaic);
+  }
+
+  async function handleExportWrappedPng() {
+    const yearKey = state.wrappedYear;
+    const stats = computeWrappedStats(yearKey);
+    if (!stats) return;
+
+    const palette = getCanvasPalette();
+    const canvas = dom.wrappedCanvas;
+    const ctx = canvas.getContext("2d");
+    const W = 1200;
+    const H = 1500;
+    canvas.width = W;
+    canvas.height = H;
+
+    const mosaicItems = stats.mosaicItems.slice(0, 18);
+    const images = await Promise.all(
+      mosaicItems.map((m) => resolveCoverImageForCanvas({ slug: m.slug }))
+    );
+
+    ctx.fillStyle = palette.bg;
+    ctx.fillRect(0, 0, W, H);
+
+    const padX = 64;
+    ctx.fillStyle = palette.accent;
+    ctx.font = "700 18px Inter, system-ui, sans-serif";
+    ctx.fillText("ANNUAL COLLECTION RECAP", padX, 74);
+
+    ctx.fillStyle = palette.text;
+    ctx.font = "800 52px Inter, system-ui, sans-serif";
+    ctx.fillText(`Manga Wrapped ${yearKey}`, padX, 134);
+
+    // 4 Stat boxes
+    const boxW = Math.floor((W - padX * 2 - 20 * 3) / 4);
+    const boxH = 112;
+    const boxY = 172;
+    const statDefs = [
+      ["VOLUMES ACQUIRED", String(stats.totalVolumes)],
+      ["NEW SERIES", String(stats.newSeriesCount)],
+      ["COMPLETED", String(stats.completedCount)],
+      ["TOP ARTIST", stats.topArtist.name.slice(0, 16)],
+    ];
+
+    statDefs.forEach(([label, val], i) => {
+      const bx = padX + i * (boxW + 20);
+      ctx.fillStyle = palette.surface;
+      drawRoundedRect(ctx, bx, boxY, boxW, boxH, 12);
+      ctx.fill();
+      ctx.strokeStyle = palette.border;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.fillStyle = palette.muted;
+      ctx.font = "700 13px Inter, system-ui, sans-serif";
+      ctx.fillText(label, bx + 18, boxY + 34);
+
+      ctx.fillStyle = palette.text;
+      ctx.font = "800 28px Inter, system-ui, sans-serif";
+      ctx.fillText(val, bx + 18, boxY + 80);
+    });
+
+    // Cover Mosaic (6x3)
+    const cols = 6;
+    const gap = 18;
+    const coverW = Math.floor((W - padX * 2 - gap * (cols - 1)) / cols);
+    const coverH = Math.round(coverW * 1.5);
+    const startY = 330;
+
+    mosaicItems.forEach((m, i) => {
+      const col = i % cols;
+      const row = Math.floor(i / cols);
+      const x = padX + col * (coverW + gap);
+      const y = startY + row * (coverH + gap);
+      drawCanvasCoverTile(
+        ctx,
+        palette,
+        { slug: m.slug, Title_en: m.title, Title: m.title, Art_author: m.art_author },
+        images[i],
+        x,
+        y,
+        coverW,
+        coverH
+      );
+    });
+
+    ctx.fillStyle = palette.muted;
+    ctx.font = "600 18px Inter, system-ui, sans-serif";
+    ctx.fillText(`Personal Manga Library · ${yearKey}`, padX, H - 38);
+
+    const blob = await canvasToPngBlob(canvas);
+    triggerBlobDownload(blob, `manga-wrapped-${yearKey}.png`);
+    showToast(`Exported Manga Wrapped ${yearKey} PNG`);
+  }
+
+  function closeWrappedModal() {
+    if (dom.wrappedModal.classList.contains("hidden")) return;
+    dom.wrappedModal.classList.add("hidden");
+    state.wrappedYear = null;
+    updateHashFromState();
+    updateBodyScrollLock();
+  }
+
+  // ---------------------------------------------------------------------------
+  // Clipboard Helpers, Deep Link Handling & Events
+  // ---------------------------------------------------------------------------
+
+  async function copyMissingVolumesList() {
+    const missingLines = [];
+    for (const item of state.filteredItems) {
+      if (item.Status !== "Incomplete") continue;
+      const missing = Math.max(0, item.Volumes_total - item.Volumes_owned);
+      if (missing <= 0) continue;
+      const title = item.Title_en || item.Title_jp || item.Title;
+      missingLines.push(`${title} — ${item.Volumes_owned}/${item.Volumes_total} (${missing} missing)`);
+    }
+
+    if (missingLines.length === 0) {
+      showToast("No missing volumes in the current view.");
+      return;
+    }
+
+    try {
+      await navigator.clipboard.writeText(missingLines.join("\n"));
+      showToast(`Copied ${missingLines.length} series with missing volumes`);
+    } catch {
+      showToast("Could not access clipboard.");
+    }
+  }
+
+  async function copyDirectSeriesLink() {
+    if (!state.activeModalSlug) return;
+    const url = `${window.location.origin}${window.location.pathname}#manga=${encodeURIComponent(state.activeModalSlug)}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      showToast("Direct link copied to clipboard");
+    } catch {
+      showToast("Could not copy link.");
+    }
+  }
+
+  function resetAllFilters() {
+    state.inProgressOnly = false;
+    state.recentOnly = false;
+    state.status = "all";
+    state.creator = "all";
+    state.artist = "all";
+    state.search = "";
+    state.sort = "title-asc";
+    syncControlsFromState();
+    applyFiltersAndRender();
+  }
+
+  function updateBodyScrollLock() {
+    const anyOpen =
+      !dom.detailModal.classList.contains("hidden") ||
+      !dom.shareModal.classList.contains("hidden") ||
+      !dom.wrappedModal.classList.contains("hidden");
+    document.body.classList.toggle("modal-open", anyOpen);
+  }
+
+  function showToast(message) {
+    dom.toast.textContent = message;
+    dom.toast.classList.remove("hidden");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      dom.toast.classList.add("hidden");
+    }, 2600);
+  }
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function handleDeepLinkAfterLoad() {
+    if (state.wrappedYear && dom.wrappedModal.classList.contains("hidden")) {
+      openWrappedModal(state.wrappedYear);
+    } else if (state.activeModalSlug && dom.detailModal.classList.contains("hidden")) {
+      openDetailModal(state.activeModalSlug);
+    }
+  }
+
+  function bindEvents() {
+    dom.themeToggleBtn.addEventListener("click", () => {
+      setTheme(state.theme === "dark" ? "light" : "dark", true);
+    });
+
+    dom.langSwitcher.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-lang]");
+      if (!btn) return;
+      state.lang = btn.dataset.lang;
+      syncControlsFromState();
+      applyFiltersAndRender();
+    });
+
+    dom.viewSwitcher.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-view]");
+      if (!btn) return;
+      state.view = btn.dataset.view;
+      syncControlsFromState();
+      renderShelf();
+      updateHashFromState();
+    });
+
+    dom.creatorSortBar.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-creator-sort]");
+      if (!btn) return;
+      state.creatorSort = btn.dataset.creatorSort;
+      dom.creatorSortBar.querySelectorAll(".text-toggle").forEach((b) => {
+        b.classList.toggle("is-active", b.dataset.creatorSort === state.creatorSort);
+      });
+      renderShelf();
+    });
+
+    dom.inProgressPill.addEventListener("click", () => {
+      state.inProgressOnly = !state.inProgressOnly;
+      if (state.inProgressOnly && state.status === "Complete") {
+        state.status = "all";
+      }
+      syncControlsFromState();
+      applyFiltersAndRender();
+    });
+
+    dom.copyMissingBtn.addEventListener("click", copyMissingVolumesList);
+
+    dom.mobileFilterToggle.addEventListener("click", () => {
+      const isOpen = dom.filterBar.classList.toggle("is-open");
+      dom.mobileFilterToggle.setAttribute("aria-expanded", String(isOpen));
+    });
+
+    dom.searchInput.addEventListener("input", () => {
+      state.search = dom.searchInput.value;
+      dom.searchClearBtn.classList.toggle("hidden", !state.search);
+      applyFiltersAndRender();
+    });
+
+    dom.searchClearBtn.addEventListener("click", () => {
+      state.search = "";
+      dom.searchInput.value = "";
+      dom.searchClearBtn.classList.add("hidden");
+      applyFiltersAndRender();
+      dom.searchInput.focus();
+    });
+
+    dom.statusFilter.addEventListener("change", () => {
+      state.status = dom.statusFilter.value;
+      if (state.status === "Complete") {
+        state.inProgressOnly = false;
+      }
+      syncControlsFromState();
+      applyFiltersAndRender();
+    });
+
+    dom.creatorFilter.addEventListener("change", () => {
+      state.creator = dom.creatorFilter.value;
+      applyFiltersAndRender();
+    });
+
+    dom.artistFilter.addEventListener("change", () => {
+      state.artist = dom.artistFilter.value;
+      applyFiltersAndRender();
+    });
+
+    dom.recentFilter.addEventListener("change", () => {
+      state.recentOnly = dom.recentFilter.value === "recent";
+      applyFiltersAndRender();
+    });
+
+    dom.sortSelect.addEventListener("change", () => {
+      state.sort = dom.sortSelect.value;
+      applyFiltersAndRender();
+    });
+
+    dom.resetFiltersBtn.addEventListener("click", resetAllFilters);
+
+    // Detail Modal Events
+    dom.detailModalClose.addEventListener("click", closeDetailModal);
+    dom.detailModal.addEventListener("click", (e) => {
+      if (e.target === dom.detailModal) closeDetailModal();
+    });
+    dom.copyDirectLinkBtn.addEventListener("click", copyDirectSeriesLink);
+
+    // Share Modal Events
+    dom.openShareBtn.addEventListener("click", openShareModal);
+    dom.shareModalClose.addEventListener("click", closeShareModal);
+    dom.shareModal.addEventListener("click", (e) => {
+      if (e.target === dom.shareModal) closeShareModal();
+    });
+    dom.shareTitleInput.addEventListener("input", () => {
+      state.shareTitleDirty = true;
+      renderShareCanvas();
+    });
+    dom.shareLayoutSwitcher.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-layout]");
+      if (!btn) return;
+      state.shareLayout = btn.dataset.layout;
+      dom.shareLayoutSwitcher.querySelectorAll(".seg-btn").forEach((b) => {
+        b.classList.toggle("is-active", b.dataset.layout === state.shareLayout);
+      });
+      renderShareCanvas();
+    });
+    dom.shareCopyBtn.addEventListener("click", handleCopyShareImage);
+    dom.shareDownloadBtn.addEventListener("click", handleDownloadShareImage);
+    dom.shareNativeBtn.addEventListener("click", handleNativeShareImage);
+
+    // Wrapped Modal & Secret Triple-Click Trigger
+    dom.wrappedModalClose.addEventListener("click", closeWrappedModal);
+    dom.wrappedModal.addEventListener("click", (e) => {
+      if (e.target === dom.wrappedModal) closeWrappedModal();
+    });
+    dom.wrappedYearSelect.addEventListener("change", () => {
+      state.wrappedYear = dom.wrappedYearSelect.value;
+      updateHashFromState();
+      renderWrappedBody(state.wrappedYear);
+    });
+    dom.wrappedExportBtn.addEventListener("click", handleExportWrappedPng);
+
+    let yearClicks = 0;
+    let yearClickResetTimer = null;
+    dom.copyrightYear.addEventListener("click", () => {
+      yearClicks++;
+      clearTimeout(yearClickResetTimer);
+      yearClickResetTimer = setTimeout(() => {
+        yearClicks = 0;
+      }, 1200);
+      if (yearClicks >= 3) {
+        yearClicks = 0;
+        openWrappedModal();
+      }
+    });
+
+    // Global Escape & Hashchange
+    document.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape") return;
+      if (!dom.wrappedModal.classList.contains("hidden")) {
+        closeWrappedModal();
+      } else if (!dom.shareModal.classList.contains("hidden")) {
+        closeShareModal();
+      } else if (!dom.detailModal.classList.contains("hidden")) {
+        closeDetailModal();
+      }
+    });
+
+    window.addEventListener("hashchange", () => {
+      parseHashIntoState();
+      syncControlsFromState();
+      applyFiltersAndRender();
+      if (state.wrappedYear) {
+        openWrappedModal(state.wrappedYear);
+      } else {
+        dom.wrappedModal.classList.add("hidden");
+        if (state.activeModalSlug) {
+          openDetailModal(state.activeModalSlug);
+        } else {
+          dom.detailModal.classList.add("hidden");
+        }
+      }
+      updateBodyScrollLock();
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Bootstrap
+  // ---------------------------------------------------------------------------
+
+  function init() {
+    cacheDom();
+    dom.copyrightYear.textContent = String(new Date().getFullYear());
+    initTheme();
+    parseHashIntoState();
+    syncControlsFromState();
+    bindEvents();
+
+    const hadCache = hydrateFromCache();
+    if (hadCache) {
+      handleDeepLinkAfterLoad();
+    }
+    loadLiveData(hadCache);
+  }
+
+  document.addEventListener("DOMContentLoaded", init);
+})();

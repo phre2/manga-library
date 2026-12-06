@@ -1,0 +1,516 @@
+INTERNATIONAL TITLE AUDIT REPORT
+Generated: 2026-12-06T16:55:02.867Z
+Discrepancies found: 93
+================================================================================
+
+[dragon-ball__akira-toriyama__star-comics] Dragon Ball (Akira Toriyama)
+  Sheet   -> Title_en: Dragon Ball | Title_jp: Doragon Bōru
+  AniList -> English : Dragon Ball | Romaji  : Dragon Ball
+  * Title_jp mismatch (Sheet: "Doragon Bōru" | AniList: "Dragon Ball")
+
+[dragon-ball-super__toyotarou__star-comics] Dragon Ball Super (Toyotarou)
+  Sheet   -> Title_en: Dragon Ball Super | Title_jp: Doragon Bōru Sūpā
+  AniList -> English : Dragon Ball Super | Romaji  : Dragon Ball Super
+  * Title_jp mismatch (Sheet: "Doragon Bōru Sūpā" | AniList: "Dragon Ball Super")
+
+[dragon-ball-z-la-resurrezione-di-f__toei-animation__star-comics] Dragon Ball Z: La resurrezione di F (Toei Animation)
+  Sheet   -> Title_en: Dragon Ball Z: Resurrection 'F' | Title_jp: Doragon Bōru Z: Fukkatsu no "F"
+  AniList -> English : (none) | Romaji  : Dragon Ball Z: Fukkatsu no "F"
+  * Title_en set despite no official AniList English title (Sheet Title_en: "Dragon Ball Z: Resurrection 'F'" | AniList Romaji: "Dragon Ball Z: Fukkatsu no "F"")
+  * Title_jp mismatch (Sheet: "Doragon Bōru Z: Fukkatsu no "F"" | AniList: "Dragon Ball Z: Fukkatsu no "F"")
+
+[dragon-ball-super-broly__toei-animation__star-comics] Dragon Ball Super: Broly (Toei Animation)
+  Sheet   -> Title_en: Dragon Ball Super: Broly | Title_jp: Doragon Bōru Sūpā: Burorī
+  AniList -> English : (none) | Romaji  : Dragon Ball Super: Broly
+  * Title_jp mismatch (Sheet: "Doragon Bōru Sūpā: Burorī" | AniList: "Dragon Ball Super: Broly")
+
+[dragon-ball-super-super-hero__toei-animation__star-comics] Dragon Ball Super: Super Hero (Toei Animation)
+  Sheet   -> Title_en: Dragon Ball Super: Super Hero | Title_jp: Doragon Bōru Sūpā: Sūpā Hīrō
+  AniList -> English : (none) | Romaji  : Gekijouban Dragon Ball Super: Super Hero
+  * Title_en set despite no official AniList English title (Sheet Title_en: "Dragon Ball Super: Super Hero" | AniList Romaji: "Gekijouban Dragon Ball Super: Super Hero")
+  * Title_jp mismatch (Sheet: "Doragon Bōru Sūpā: Sūpā Hīrō" | AniList: "Gekijouban Dragon Ball Super: Super Hero")
+
+[aula-alla-deriva__kazuo-umezz__star-comics] Aula alla deriva (Kazuo Umezz)
+  Sheet   -> Title_en: The Drifting Classroom | Title_jp: Hyōryū Kyōshitsu
+  AniList -> English : The Drifting Classroom | Romaji  : Hyouryuu Kyoushitsu
+  * Title_jp mismatch (Sheet: "Hyōryū Kyōshitsu" | AniList: "Hyouryuu Kyoushitsu")
+
+[orochi__kazuo-umezz__star-comics] Orochi (Kazuo Umezz)
+  Sheet   -> Title_en: Orochi | Title_jp: Orochi
+  AniList -> English : Orochi: Blood | Romaji  : Orochi
+  * Title_en mismatch (Sheet: "Orochi" | AniList: "Orochi: Blood")
+
+[uzumaki-spirale__junji-ito__star-comics] Uzumaki Spirale (Junji Ito)
+  Sheet   -> Title_en: Uzumaki | Title_jp: Uzumaki
+  AniList -> English : Uzumaki: Spiral into Horror | Romaji  : Uzumaki
+  * Title_en mismatch (Sheet: "Uzumaki" | AniList: "Uzumaki: Spiral into Horror")
+
+[black-paradox__junji-ito__star-comics] Black Paradox (Junji Ito)
+  Sheet   -> Title_en: Black Paradox | Title_jp: Burakku Paradokkusu
+  AniList -> English : Black Paradox | Romaji  : Black Paradox
+  * Title_jp mismatch (Sheet: "Burakku Paradokkusu" | AniList: "Black Paradox")
+
+[tomie__junji-ito__j-pop] Tomie (Junji Ito)
+  Sheet   -> Title_en: Tomie | Title_jp: Itō Junji Kessakushū 1–2: Tomie
+  AniList -> English : Tomie | Romaji  : Tomie
+  * Title_jp mismatch (Sheet: "Itō Junji Kessakushū 1–2: Tomie" | AniList: "Tomie")
+
+[il-libro-delle-maledizioni-di-soichi__junji-ito__j-pop] Il libro delle maledizioni di Soichi (Junji Ito)
+  Sheet   -> Title_en: Soichi: Junji Ito Story Collection | Title_jp: Itō Junji Kessakushū 3: Sōichi no Noroi Nikki
+  AniList -> English : Junji Ito Horror Comic Collection | Romaji  : Itou Junji Kyoufu Manga Collection
+  * Title_en mismatch (Sheet: "Soichi: Junji Ito Story Collection" | AniList: "Junji Ito Horror Comic Collection")
+  * Title_jp mismatch (Sheet: "Itō Junji Kessakushū 3: Sōichi no Noroi Nikki" | AniList: "Itou Junji Kyoufu Manga Collection")
+
+[lovesick-e-altre-storie__junji-ito__j-pop] Lovesick e altre storie (Junji Ito)
+  Sheet   -> Title_en: Lovesickness: Junji Ito Story Collection | Title_jp: Itō Junji Kessakushū 4: Shibito no Koiwazurai
+  AniList -> English : Lovesickness | Romaji  : Shibito no Koiwazurai
+  * Title_en mismatch (Sheet: "Lovesickness: Junji Ito Story Collection" | AniList: "Lovesickness")
+  * Title_jp mismatch (Sheet: "Itō Junji Kessakushū 4: Shibito no Koiwazurai" | AniList: "Shibito no Koiwazurai")
+
+[labirinto-e-altre-storie__junji-ito__j-pop] Labirinto e altre storie (Junji Ito)
+  Sheet   -> Title_en: Deserter: Junji Ito Story Collection | Title_jp: Itō Junji Kessakushū 5: Dassōhei no Iru Ie
+  AniList -> English : Junji Ito Story Collection | Romaji  : Itou Junji Kessakushuu
+  * Title_en mismatch (Sheet: "Deserter: Junji Ito Story Collection" | AniList: "Junji Ito Story Collection")
+  * Title_jp mismatch (Sheet: "Itō Junji Kessakushū 5: Dassōhei no Iru Ie" | AniList: "Itou Junji Kessakushuu")
+
+[circo-e-altre-storie__junji-ito__j-pop] Circo e altre storie (Junji Ito)
+  Sheet   -> Title_en: Junji Ito Masterpiece Collection 7: Headless Sculptures | Title_jp: Itō Junji Kessakushū 7: Kubi no Nai Chōkoku
+  AniList -> English : (none) | Romaji  : Kubi no Nai Choukoku
+  * Title_en set despite no official AniList English title (Sheet Title_en: "Junji Ito Masterpiece Collection 7: Headless Sculptures" | AniList Romaji: "Kubi no Nai Choukoku")
+  * Title_jp mismatch (Sheet: "Itō Junji Kessakushū 7: Kubi no Nai Chōkoku" | AniList: "Kubi no Nai Choukoku")
+
+[nel-suolo-e-altre-storie__junji-ito__j-pop] Nel suolo e altre storie (Junji Ito)
+  Sheet   -> Title_en: Tombs: Junji Ito Story Collection | Title_jp: Itō Junji Kessakushū 8–9: Bohyō no Machi
+  AniList -> English : Junji Ito Story Collection | Romaji  : Itou Junji Kessakushuu
+  * Title_en mismatch (Sheet: "Tombs: Junji Ito Story Collection" | AniList: "Junji Ito Story Collection")
+  * Title_jp mismatch (Sheet: "Itō Junji Kessakushū 8–9: Bohyō no Machi" | AniList: "Itou Junji Kessakushuu")
+
+[il-mostro-frankenstein-e-altre-storie__junji-ito__j-pop] Il mostro – Frankenstein e altre storie (Junji Ito)
+  Sheet   -> Title_en: Frankenstein: Junji Ito Story Collection | Title_jp: Itō Junji Kessakushū 10: Furankenshutain
+  AniList -> English : Junji Ito Horror Comic Collection | Romaji  : Itou Junji Kyoufu Manga Collection
+  * Title_en mismatch (Sheet: "Frankenstein: Junji Ito Story Collection" | AniList: "Junji Ito Horror Comic Collection")
+  * Title_jp mismatch (Sheet: "Itō Junji Kessakushū 10: Furankenshutain" | AniList: "Itou Junji Kyoufu Manga Collection")
+
+[ruggito-e-altre-storie__junji-ito__j-pop] Ruggito e altre storie (Junji Ito)
+  Sheet   -> Title_en: Smashed: Junji Ito Story Collection | Title_jp: Itō Junji Kessakushū 11: Shin Yami no Koe: Kaidan
+  AniList -> English : (none) | Romaji  : Shin Yami no Koe: Kaidan
+  * Title_en set despite no official AniList English title (Sheet Title_en: "Smashed: Junji Ito Story Collection" | AniList Romaji: "Shin Yami no Koe: Kaidan")
+  * Title_jp mismatch (Sheet: "Itō Junji Kessakushū 11: Shin Yami no Koe: Kaidan" | AniList: "Shin Yami no Koe: Kaidan")
+
+[brivido-e-altre-storie__junji-ito__j-pop] Brivido e altre storie (Junji Ito)
+  Sheet   -> Title_en: Junji Ito Self-Selected Masterpiece Collection 1 | Title_jp: Itō Junji Jisen Kessakushū 1
+  AniList -> English : Shiver: Junji Ito Selected Stories | Romaji  : Itou Junji Jisen Kessakushuu
+  * Title_en mismatch (Sheet: "Junji Ito Self-Selected Masterpiece Collection 1" | AniList: "Shiver: Junji Ito Selected Stories")
+  * Title_jp mismatch (Sheet: "Itō Junji Jisen Kessakushū 1" | AniList: "Itou Junji Jisen Kessakushuu")
+
+[voci-e-altre-storie__junji-ito__j-pop] Voci e altre storie (Junji Ito)
+  Sheet   -> Title_en: Junji Ito Self-Selected Masterpiece Collection 2 | Title_jp: Itō Junji Jisen Kessakushū 2
+  AniList -> English : (none) | Romaji  : Itou Junji Jisen Kessakushuu: Ibitsu
+  * Title_en set despite no official AniList English title (Sheet Title_en: "Junji Ito Self-Selected Masterpiece Collection 2" | AniList Romaji: "Itou Junji Jisen Kessakushuu: Ibitsu")
+  * Title_jp mismatch (Sheet: "Itō Junji Jisen Kessakushū 2" | AniList: "Itou Junji Jisen Kessakushuu: Ibitsu")
+
+[dark-colors__junji-ito__j-pop] Dark Colors (Junji Ito)
+  Sheet   -> Title_en: Junji Ito Selected Masterpieces: Dark Colors | Title_jp: Itō Junji Jisen Kessakushū Dark Colors
+  AniList -> English : (none) | Romaji  : Itou Junji Jisen Kessakushuu: Dark Colors
+  * Title_en set despite no official AniList English title (Sheet Title_en: "Junji Ito Selected Masterpieces: Dark Colors" | AniList Romaji: "Itou Junji Jisen Kessakushuu: Dark Colors")
+  * Title_jp mismatch (Sheet: "Itō Junji Jisen Kessakushū Dark Colors" | AniList: "Itou Junji Jisen Kessakushuu: Dark Colors")
+
+[le-storie-dell-orrore-di-mimi__junji-ito__j-pop] Le storie dell’orrore di Mimì (Junji Ito)
+  Sheet   -> Title_en: Mimi's Tales of Terror | Title_jp: Mimi no Kaidan Kanzenban
+  AniList -> English : Mimi's Tales of Terror | Romaji  : Mimi no Kaidan
+  * Title_jp mismatch (Sheet: "Mimi no Kaidan Kanzenban" | AniList: "Mimi no Kaidan")
+
+[dissolving-classroom__junji-ito__star-comics] Dissolving Classroom (Junji Ito)
+  Sheet   -> Title_en: Dissolving Classroom | Title_jp: Yōkai Kyōshitsu
+  AniList -> English : Dissolving Classroom | Romaji  : Youkai Kyoushitsu
+  * Title_jp mismatch (Sheet: "Yōkai Kyōshitsu" | AniList: "Youkai Kyoushitsu")
+
+[suture__junji-ito__star-comics] Suture (Junji Ito)
+  Sheet   -> Title_en: Kai, Sasu | Title_jp: Kai, Sasu
+  AniList -> English : Stitches | Romaji  : Kai, Sasu
+  * Title_en mismatch (Sheet: "Kai, Sasu" | AniList: "Stitches")
+
+[naruto-la-leggenda-dei-ninja-coraggiosi__masashi-kishimoto__planet-manga] Naruto: La leggenda dei ninja coraggiosi (Masashi Kishimoto)
+  Sheet   -> Title_en: Tales of a Gutsy Ninja | Title_jp: Naruto: Dokonjō Ninden
+  AniList -> English : (none) | Romaji  : NARUTO Ninden Series
+  * Title_en set despite no official AniList English title (Sheet Title_en: "Tales of a Gutsy Ninja" | AniList Romaji: "NARUTO Ninden Series")
+  * Title_jp mismatch (Sheet: "Naruto: Dokonjō Ninden" | AniList: "NARUTO Ninden Series")
+
+[ken-il-guerriero__tetsuo-hara__planet-manga] Ken il Guerriero (Tetsuo Hara)
+  Sheet   -> Title_en: Fist of the North Star (Hokuto no Ken) | Title_jp: Hokuto no Ken
+  AniList -> English : Fist of the North Star | Romaji  : Hokuto no Ken
+  * Title_en mismatch (Sheet: "Fist of the North Star (Hokuto no Ken)" | AniList: "Fist of the North Star")
+
+[ken-il-guerriero-le-origini-del-mito__tetsuo-hara__planet-manga] Ken il Guerriero - Le origini del mito (Tetsuo Hara)
+  Sheet   -> Title_en: Fist of the Blue Sky | Title_jp: Sōten no Ken
+  AniList -> English : Fist of the Blue Sky | Romaji  : Souten no Ken
+  * Title_jp mismatch (Sheet: "Sōten no Ken" | AniList: "Souten no Ken")
+
+[l-uomo-tigre__naoki-tsuji__planet-manga] L'Uomo Tigre (Naoki Tsuji)
+  Sheet   -> Title_en: Tiger Mask | Title_jp: Taigā Masuku
+  AniList -> English : Tiger Mask | Romaji  : Tiger Mask
+  * Title_jp mismatch (Sheet: "Taigā Masuku" | AniList: "Tiger Mask")
+
+[astro-boy__osamu-tezuka__j-pop] Astro Boy (Osamu Tezuka)
+  Sheet   -> Title_en: Astro Boy (Mighty Atom) | Title_jp: Tetsuwan Atomu
+  AniList -> English : Astro Boy | Romaji  : Tetsuwan Atom
+  * Title_en mismatch (Sheet: "Astro Boy (Mighty Atom)" | AniList: "Astro Boy")
+  * Title_jp mismatch (Sheet: "Tetsuwan Atomu" | AniList: "Tetsuwan Atom")
+
+[getter-robot__ken-ishikawa__j-pop] Getter Robot (Ken Ishikawa)
+  Sheet   -> Title_en: Getter Robo | Title_jp: Gettā Robo
+  AniList -> English : (none) | Romaji  : Getter Robo
+  * Title_jp mismatch (Sheet: "Gettā Robo" | AniList: "Getter Robo")
+
+[getter-robot-g__ken-ishikawa__j-pop] Getter Robot G (Ken Ishikawa)
+  Sheet   -> Title_en: Getter Robo G | Title_jp: Gettā Robo Jī
+  AniList -> English : Getter Robo G | Romaji  : Getter Robo G
+  * Title_jp mismatch (Sheet: "Gettā Robo Jī" | AniList: "Getter Robo G")
+
+[shin-getter-robot__ken-ishikawa__j-pop] Shin Getter Robot (Ken Ishikawa)
+  Sheet   -> Title_en: Shin Getter Robo | Title_jp: Shin Gettā Robo
+  AniList -> English : (none) | Romaji  : Shin Getter Robo
+  * Title_jp mismatch (Sheet: "Shin Gettā Robo" | AniList: "Shin Getter Robo")
+
+[getter-robot-arc__ken-ishikawa__j-pop] Getter Robot Arc (Ken Ishikawa)
+  Sheet   -> Title_en: Getter Robo Arc | Title_jp: Gettā Robo Āku
+  AniList -> English : (none) | Romaji  : Getter Robo Arc
+  * Title_jp mismatch (Sheet: "Gettā Robo Āku" | AniList: "Getter Robo Arc")
+
+[mazinger-z__go-nagai__j-pop] Mazinger Z (Go Nagai)
+  Sheet   -> Title_en: Mazinger Z | Title_jp: Majingā Zetto
+  AniList -> English : (none) | Romaji  : Mazinger Z
+  * Title_jp mismatch (Sheet: "Majingā Zetto" | AniList: "Mazinger Z")
+
+[mazinger-z__gosaku-ota__j-pop] Mazinger Z (Gosaku Ota)
+  Sheet   -> Title_en: Mazinger Z | Title_jp: Majingā Zetto
+  AniList -> English : Mazinger Z | Romaji  : Mazinger Z
+  * Title_jp mismatch (Sheet: "Majingā Zetto" | AniList: "Mazinger Z")
+
+[god-mazinger__go-nagai__j-pop] God Mazinger (Go Nagai)
+  Sheet   -> Title_en: God Mazinger | Title_jp: Goddo Majingā
+  AniList -> English : (none) | Romaji  : God Mazinger
+  * Title_jp mismatch (Sheet: "Goddo Majingā" | AniList: "God Mazinger")
+
+[mazinger-z-alter-ignition__yu-kinutani__j-pop] Mazinger Z Alter Ignition (Yu Kinutani)
+  Sheet   -> Title_en: Mazinger Z Alter Ignition | Title_jp: Majingā Zetto Arutā Igunisshon
+  AniList -> English : (none) | Romaji  : Mazinger Z: Alter Ignition
+  * Title_en set despite no official AniList English title (Sheet Title_en: "Mazinger Z Alter Ignition" | AniList Romaji: "Mazinger Z: Alter Ignition")
+  * Title_jp mismatch (Sheet: "Majingā Zetto Arutā Igunisshon" | AniList: "Mazinger Z: Alter Ignition")
+
+[mazinger-z-interval-peace__kaoru-osada__j-pop] Mazinger Z Interval Peace (Kaoru Osada)
+  Sheet   -> Title_en: Mazinger Z Interval Peace | Title_jp: Majingā Zetto Intābaru Pīsu
+  AniList -> English : (none) | Romaji  : Mazinger Z: Interval Peace
+  * Title_en set despite no official AniList English title (Sheet Title_en: "Mazinger Z Interval Peace" | AniList Romaji: "Mazinger Z: Interval Peace")
+  * Title_jp mismatch (Sheet: "Majingā Zetto Intābaru Pīsu" | AniList: "Mazinger Z: Interval Peace")
+
+[z-mazinger__go-nagai__d-books] Z Mazinger (Go Nagai)
+  Sheet   -> Title_en: Z Mazinger | Title_jp: Zetto Majingā
+  AniList -> English : (none) | Romaji  : Z Mazinger
+  * Title_jp mismatch (Sheet: "Zetto Majingā" | AniList: "Z Mazinger")
+
+[shin-mazinger-zero__yuki-yogo__j-pop] Shin Mazinger Zero (Yuki Yogo)
+  Sheet   -> Title_en: Shin Mazinger Zero | Title_jp: Shin Majingā Zero
+  AniList -> English : (none) | Romaji  : Shin Mazinger Zero
+  * Title_jp mismatch (Sheet: "Shin Majingā Zero" | AniList: "Shin Mazinger Zero")
+
+[shin-mazinger-zero-vs-il-generale-oscuro__yuki-yogo__j-pop] Shin Mazinger Zero vs Il Generale Oscuro (Yuki Yogo)
+  Sheet   -> Title_en: Shin Mazinger Zero vs Great General of Darkness | Title_jp: Shin Majingā Zero vs Ankoku Daishōgun
+  AniList -> English : (none) | Romaji  : Shin Mazinger Zero vs. Ankoku Daishougun
+  * Title_en set despite no official AniList English title (Sheet Title_en: "Shin Mazinger Zero vs Great General of Darkness" | AniList Romaji: "Shin Mazinger Zero vs. Ankoku Daishougun")
+  * Title_jp mismatch (Sheet: "Shin Majingā Zero vs Ankoku Daishōgun" | AniList: "Shin Mazinger Zero vs. Ankoku Daishougun")
+
+[great-mazinger__go-nagai__j-pop] Great Mazinger (Go Nagai)
+  Sheet   -> Title_en: Great Mazinger | Title_jp: Gurēto Majingā
+  AniList -> English : (none) | Romaji  : Great Mazinger
+  * Title_jp mismatch (Sheet: "Gurēto Majingā" | AniList: "Great Mazinger")
+
+[great-mazinger__gosaku-ota__j-pop] Great Mazinger (Gosaku Ota)
+  Sheet   -> Title_en: Great Mazinger | Title_jp: Gurēto Majingā
+  AniList -> English : (none) | Romaji  : Great Mazinger
+  * Title_jp mismatch (Sheet: "Gurēto Majingā" | AniList: "Great Mazinger")
+
+[grendizer__go-nagai__j-pop] Grendizer (Go Nagai)
+  Sheet   -> Title_en: UFO Robot Grendizer | Title_jp: Yūfō Robo Gurendaizā
+  AniList -> English : (none) | Romaji  : UFO Robo Grendizer
+  * Title_en set despite no official AniList English title (Sheet Title_en: "UFO Robot Grendizer" | AniList Romaji: "UFO Robo Grendizer")
+  * Title_jp mismatch (Sheet: "Yūfō Robo Gurendaizā" | AniList: "UFO Robo Grendizer")
+
+[grendizer__gosaku-ota__j-pop] Grendizer (Gosaku Ota)
+  Sheet   -> Title_en: UFO Robot Grendizer | Title_jp: Yūfō Robo Gurendaizā
+  AniList -> English : (none) | Romaji  : UFO Robo Grendizer
+  * Title_en set despite no official AniList English title (Sheet Title_en: "UFO Robot Grendizer" | AniList Romaji: "UFO Robo Grendizer")
+  * Title_jp mismatch (Sheet: "Yūfō Robo Gurendaizā" | AniList: "UFO Robo Grendizer")
+
+[ufo-robot-grendizer-giga__go-nagai__j-pop] UFO Robot Grendizer Giga (Go Nagai)
+  Sheet   -> Title_en: Grendizer Giga | Title_jp: Gurendaizā Giga
+  AniList -> English : (none) | Romaji  : Grendizer Giga
+  * Title_jp mismatch (Sheet: "Gurendaizā Giga" | AniList: "Grendizer Giga")
+
+[jeeg-robot-d-acciaio__tatsuya-yasuda__j-pop] Jeeg Robot d'Acciaio (Tatsuya Yasuda)
+  Sheet   -> Title_en: Steel Jeeg | Title_jp: Kōtetsu Jīgu
+  AniList -> English : (none) | Romaji  : Koutetsu Jeeg
+  * Title_en set despite no official AniList English title (Sheet Title_en: "Steel Jeeg" | AniList Romaji: "Koutetsu Jeeg")
+  * Title_jp mismatch (Sheet: "Kōtetsu Jīgu" | AniList: "Koutetsu Jeeg")
+
+[jeeg-robot-d-acciaio__akira-oze__j-pop] Jeeg Robot d'Acciaio (Akira Oze)
+  Sheet   -> Title_en: Steel Jeeg | Title_jp: Kōtetsu Jīgu
+  AniList -> English : (none) | Romaji  : Koutetsu Jeeg
+  * Title_en set despite no official AniList English title (Sheet Title_en: "Steel Jeeg" | AniList Romaji: "Koutetsu Jeeg")
+  * Title_jp mismatch (Sheet: "Kōtetsu Jīgu" | AniList: "Koutetsu Jeeg")
+
+[jeeg-la-leggenda-del-drago-segreto__shinobu-kaze__j-pop] Jeeg - La leggenda del drago segreto (Shinobu Kaze)
+  Sheet   -> Title_en: Jeeg: Legend of the Secret Dragon | Title_jp: Kōtetsu Jīgu Hiryūden
+  AniList -> English : (none) | Romaji  : Kotetsu Jeeg Hiryuden
+  * Title_en set despite no official AniList English title (Sheet Title_en: "Jeeg: Legend of the Secret Dragon" | AniList Romaji: "Kotetsu Jeeg Hiryuden")
+  * Title_jp mismatch (Sheet: "Kōtetsu Jīgu Hiryūden" | AniList: "Kotetsu Jeeg Hiryuden")
+
+[mazinkaiser-skl-versus__kazumi-hoshi__j-pop] Mazinkaiser SKL Versus (Kazumi Hoshi)
+  Sheet   -> Title_en: Mazinkaiser SKL Versus | Title_jp: Majinkaizā SKL Vāsasu
+  AniList -> English : (none) | Romaji  : Mazinkaiser SKL Versus
+  * Title_jp mismatch (Sheet: "Majinkaizā SKL Vāsasu" | AniList: "Mazinkaiser SKL Versus")
+
+[mazinkaiser-ultimate-edition__go-nagai__d-visual] Mazinkaiser Ultimate Edition (Go Nagai)
+  Sheet   -> Title_en: Mazinkaiser: Legend of a New Majin | Title_jp: Majinkaizā: Shin Majin Densetsu
+  AniList -> English : (none) | Romaji  : Mazinkaiser
+  * Title_en set despite no official AniList English title (Sheet Title_en: "Mazinkaiser: Legend of a New Majin" | AniList Romaji: "Mazinkaiser")
+  * Title_jp mismatch (Sheet: "Majinkaizā: Shin Majin Densetsu" | AniList: "Mazinkaiser")
+
+[dynamic-heroes__kazuhiro-ochi__d-visual] Dynamic Heroes (Kazuhiro Ochi)
+  Sheet   -> Title_en: Dynamic Heroes | Title_jp: Nagai Gō Manga Gaiden Dainamikku Hīrōzu
+  AniList -> English : (none) | Romaji  : Nagai Go Manga Gaiden: Dynamic Heroes
+  * Title_en set despite no official AniList English title (Sheet Title_en: "Dynamic Heroes" | AniList Romaji: "Nagai Go Manga Gaiden: Dynamic Heroes")
+  * Title_jp mismatch (Sheet: "Nagai Gō Manga Gaiden Dainamikku Hīrōzu" | AniList: "Nagai Go Manga Gaiden: Dynamic Heroes")
+
+[dynamic-superobot-wars__ken-ishikawa__d-visual] Dynamic Superobot Wars (Ken Ishikawa)
+  Sheet   -> Title_en: Dynamic Superobot Wars | Title_jp: Sūpā Robotto Retsuden
+  AniList -> English : (none) | Romaji  : Super Robot Retsuden
+  * Title_en set despite no official AniList English title (Sheet Title_en: "Dynamic Superobot Wars" | AniList Romaji: "Super Robot Retsuden")
+  * Title_jp mismatch (Sheet: "Sūpā Robotto Retsuden" | AniList: "Super Robot Retsuden")
+
+[devilman-vs-getter-robot__go-nagai__j-pop] Devilman vs Getter Robot (Go Nagai)
+  Sheet   -> Title_en: Devilman vs Getter Robot | Title_jp: Debiruman tai Gettā Robo
+  AniList -> English : (none) | Romaji  : Devilman Tai Getter Robo
+  * Title_en set despite no official AniList English title (Sheet Title_en: "Devilman vs Getter Robot" | AniList Romaji: "Devilman Tai Getter Robo")
+  * Title_jp mismatch (Sheet: "Debiruman tai Gettā Robo" | AniList: "Devilman Tai Getter Robo")
+
+[devilman-vs-hades__team-moon__star-comics] Devilman vs Hades (Team Moon)
+  Sheet   -> Title_en: Devilman vs. Hades | Title_jp: Debiruman tai Yami no Teiō
+  AniList -> English : Devilman VS. Hades | Romaji  : Devilman Tai Yami no Teiou: DEVILMAN vs HADES
+  * Title_jp mismatch (Sheet: "Debiruman tai Yami no Teiō" | AniList: "Devilman Tai Yami no Teiou: DEVILMAN vs HADES")
+
+[devilman__go-nagai__d-visual] Devilman (Go Nagai)
+  Sheet   -> Title_en: Devilman | Title_jp: Debiruman
+  AniList -> English : Devilman | Romaji  : Devilman
+  * Title_jp mismatch (Sheet: "Debiruman" | AniList: "Devilman")
+
+[devilman-time-travellers__go-nagai__d-visual] Devilman Time Travellers (Go Nagai)
+  Sheet   -> Title_en: Shin Devilman | Title_jp: Shin Debiruman
+  AniList -> English : New Devilman | Romaji  : Shin Devilman
+  * Title_en mismatch (Sheet: "Shin Devilman" | AniList: "New Devilman")
+  * Title_jp mismatch (Sheet: "Shin Debiruman" | AniList: "Shin Devilman")
+
+[amon-the-darkside-of-devilman__yu-kinutani__d-visual] Amon: The Darkside of Devilman (Yu Kinutani)
+  Sheet   -> Title_en: Amon: The Darkside of Devilman | Title_jp: Amon: Debiruman Mokushiroku
+  AniList -> English : (none) | Romaji  : AMON: Devilman Mokushiroku
+  * Title_en set despite no official AniList English title (Sheet Title_en: "Amon: The Darkside of Devilman" | AniList Romaji: "AMON: Devilman Mokushiroku")
+  * Title_jp mismatch (Sheet: "Amon: Debiruman Mokushiroku" | AniList: "AMON: Devilman Mokushiroku")
+
+[strange-days-the-apocalypse-of-devilman__yu-kinutani__d-visual] Strange Days: The Apocalypse of Devilman (Yu Kinutani)
+  Sheet   -> Title_en: Strange Days: The Apocalypse of Devilman | Title_jp: Debiruman Mokushiroku: Sutorenji Deizu
+  AniList -> English : (none) | Romaji  : Devilman Mokushiroku: Strange Days
+  * Title_en set despite no official AniList English title (Sheet Title_en: "Strange Days: The Apocalypse of Devilman" | AniList Romaji: "Devilman Mokushiroku: Strange Days")
+  * Title_jp mismatch (Sheet: "Debiruman Mokushiroku: Sutorenji Deizu" | AniList: "Devilman Mokushiroku: Strange Days")
+
+[devilman-g__rui-takato__star-comics] Devilman G (Rui Takato)
+  Sheet   -> Title_en: Devilman Grimoire | Title_jp: Debiruman G
+  AniList -> English : Devilman Grimoire | Romaji  : Devilman G
+  * Title_jp mismatch (Sheet: "Debiruman G" | AniList: "Devilman G")
+
+[violence-jack__go-nagai__j-pop] Violence Jack (Go Nagai)
+  Sheet   -> Title_en: Violence Jack | Title_jp: Baiorensu Jakku
+  AniList -> English : (none) | Romaji  : Violence Jack
+  * Title_jp mismatch (Sheet: "Baiorensu Jakku" | AniList: "Violence Jack")
+
+[shin-violence-jack__go-nagai__j-pop] Shin Violence Jack (Go Nagai)
+  Sheet   -> Title_en: Shin Violence Jack | Title_jp: Shin Baiorensu Jakku
+  AniList -> English : (none) | Romaji  : Shin Violence Jack
+  * Title_jp mismatch (Sheet: "Shin Baiorensu Jakku" | AniList: "Shin Violence Jack")
+
+[guerrilla-high__go-nagai__j-pop] Guerrilla High (Go Nagai)
+  Sheet   -> Title_en: Guerrilla High | Title_jp: Gakuen Taikutsu Otoko
+  AniList -> English : (none) | Romaji  : Gakuen Taikutsu Otoko
+  * Title_en set despite no official AniList English title (Sheet Title_en: "Guerrilla High" | AniList Romaji: "Gakuen Taikutsu Otoko")
+
+[gogasha-le-storie-di-go-nagai__go-nagai__j-pop] Gogasha - Le storie di Go Nagai (Go Nagai)
+  Sheet   -> Title_en: Gogasha | Title_jp: Gensen Tanpenshū Gōgasha
+  AniList -> English : (none) | Romaji  : Gensen Tanpenshuu: Gougasha
+  * Title_en set despite no official AniList English title (Sheet Title_en: "Gogasha" | AniList Romaji: "Gensen Tanpenshuu: Gougasha")
+  * Title_jp mismatch (Sheet: "Gensen Tanpenshū Gōgasha" | AniList: "Gensen Tanpenshuu: Gougasha")
+
+[mao-dante__go-nagai__j-pop] Mao Dante (Go Nagai)
+  Sheet   -> Title_en: Demon Lord Dante | Title_jp: Maō Dante
+  AniList -> English : (none) | Romaji  : Maou Dante
+  * Title_en set despite no official AniList English title (Sheet Title_en: "Demon Lord Dante" | AniList Romaji: "Maou Dante")
+  * Title_jp mismatch (Sheet: "Maō Dante" | AniList: "Maou Dante")
+
+[shin-mao-dante__go-nagai__j-pop] Shin Mao Dante (Go Nagai)
+  Sheet   -> Title_en: Shin Demon Lord Dante | Title_jp: Shin Maō Dante
+  AniList -> English : (none) | Romaji  : Shin Maou Dante
+  * Title_en set despite no official AniList English title (Sheet Title_en: "Shin Demon Lord Dante" | AniList Romaji: "Shin Maou Dante")
+  * Title_jp mismatch (Sheet: "Shin Maō Dante" | AniList: "Shin Maou Dante")
+
+[danguard-a__leiji-matsumoto__goen] Danguard A (Leiji Matsumoto)
+  Sheet   -> Title_en: Danguard A | Title_jp: Wakusei Robo Dangādo Ēsu
+  AniList -> English : (none) | Romaji  : Wakusei Robo Dangard Ace
+  * Title_en set despite no official AniList English title (Sheet Title_en: "Danguard A" | AniList Romaji: "Wakusei Robo Dangard Ace")
+  * Title_jp mismatch (Sheet: "Wakusei Robo Dangādo Ēsu" | AniList: "Wakusei Robo Dangard Ace")
+
+[gaiking-il-robot-guerriero__yuji-hosoi__hikari] Gaiking Il robot guerriero (Yuji Hosoi)
+  Sheet   -> Title_en: Gaiking: Daiku Maryu Gaiking | Title_jp: Daikū Maryū Gaikingu
+  AniList -> English : (none) | Romaji  : Daikuu Maryuu Gaiking
+  * Title_en set despite no official AniList English title (Sheet Title_en: "Gaiking: Daiku Maryu Gaiking" | AniList Romaji: "Daikuu Maryuu Gaiking")
+  * Title_jp mismatch (Sheet: "Daikū Maryū Gaikingu" | AniList: "Daikuu Maryuu Gaiking")
+
+[vagabond__takehiko-inoue__planet-manga] Vagabond (Takehiko Inoue)
+  Sheet   -> Title_en: Vagabond | Title_jp: Bagabondo
+  AniList -> English : Vagabond | Romaji  : Vagabond
+  * Title_jp mismatch (Sheet: "Bagabondo" | AniList: "Vagabond")
+
+[slam-dunk__takehiko-inoue__d-visual] Slam Dunk (Takehiko Inoue)
+  Sheet   -> Title_en: Slam Dunk | Title_jp: Suramu Danku
+  AniList -> English : Slam Dunk | Romaji  : SLAM DUNK
+  * Title_jp mismatch (Sheet: "Suramu Danku" | AniList: "SLAM DUNK")
+
+[i-cavalieri-dello-zodiaco__masami-kurumada__star-comics] I Cavalieri dello Zodiaco (Masami Kurumada)
+  Sheet   -> Title_en: Saint Seiya | Title_jp: Seinto Seiya
+  AniList -> English : Knights of the Zodiac | Romaji  : Saint Seiya
+  * Title_en mismatch (Sheet: "Saint Seiya" | AniList: "Knights of the Zodiac")
+  * Title_jp mismatch (Sheet: "Seinto Seiya" | AniList: "Saint Seiya")
+
+[i-cavalieri-dello-zodiaco-the-lost-canvas-il-mito-di-ade__shiori-teshirogi__planet-manga] I Cavalieri dello Zodiaco The Lost Canvas - Il mito di Ade (Shiori Teshirogi)
+  Sheet   -> Title_en: Saint Seiya: The Lost Canvas – Myth of Hades | Title_jp: Seinto Seiya Rasuto Kyanbasu: Meiō Shinwa
+  AniList -> English : (none) | Romaji  : Saint Seiya: THE LOST CANVAS - Meiou Shinwa
+  * Title_en set despite no official AniList English title (Sheet Title_en: "Saint Seiya: The Lost Canvas – Myth of Hades" | AniList Romaji: "Saint Seiya: THE LOST CANVAS - Meiou Shinwa")
+  * Title_jp mismatch (Sheet: "Seinto Seiya Rasuto Kyanbasu: Meiō Shinwa" | AniList: "Saint Seiya: THE LOST CANVAS - Meiou Shinwa")
+
+[i-cavalieri-dello-zodiaco-episode-g__megumu-okada__planet-manga] I Cavalieri dello Zodiaco Episode G (Megumu Okada)
+  Sheet   -> Title_en: Saint Seiya Episode.G | Title_jp: Seinto Seiya Episōdo Jī
+  AniList -> English : (none) | Romaji  : Saint Seiya Episode G
+  * Title_en set despite no official AniList English title (Sheet Title_en: "Saint Seiya Episode.G" | AniList Romaji: "Saint Seiya Episode G")
+  * Title_jp mismatch (Sheet: "Seinto Seiya Episōdo Jī" | AniList: "Saint Seiya Episode G")
+
+[i-cavalieri-dello-zodiaco-next-dimension-myth-of-hades__masami-kurumada__j-pop] I Cavalieri dello Zodiaco Next Dimension - Myth of Hades (Masami Kurumada)
+  Sheet   -> Title_en: Saint Seiya: Next Dimension – Myth of Hades | Title_jp: Seinto Seiya Nekusuto Dimenshon: Meiō Shinwa
+  AniList -> English : (none) | Romaji  : Saint Seiya: NEXT DIMENSION - Meiou Shinwa
+  * Title_en set despite no official AniList English title (Sheet Title_en: "Saint Seiya: Next Dimension – Myth of Hades" | AniList Romaji: "Saint Seiya: NEXT DIMENSION - Meiou Shinwa")
+  * Title_jp mismatch (Sheet: "Seinto Seiya Nekusuto Dimenshon: Meiō Shinwa" | AniList: "Saint Seiya: NEXT DIMENSION - Meiou Shinwa")
+
+[saint-seiya-i-cavalieri-dello-zodiaco-rerise-of-poseidon__tsunakan-suda__planet-manga] Saint Seiya – I Cavalieri Dello Zodiaco: Rerise of Poseidon (Tsunakan Suda)
+  Sheet   -> Title_en: Saint Seiya: Rerise of Poseidon | Title_jp: Seinto Seiya Kaiō Saiki: Reraizu ofu Poseidon
+  AniList -> English : (none) | Romaji  : Saint Seiya: Kaiou Saiki RERISE OF POSEIDON
+  * Title_en set despite no official AniList English title (Sheet Title_en: "Saint Seiya: Rerise of Poseidon" | AniList Romaji: "Saint Seiya: Kaiou Saiki RERISE OF POSEIDON")
+  * Title_jp mismatch (Sheet: "Seinto Seiya Kaiō Saiki: Reraizu ofu Poseidon" | AniList: "Saint Seiya: Kaiou Saiki RERISE OF POSEIDON")
+
+[bleach__tite-kubo__planet-manga] Bleach (Tite Kubo)
+  Sheet   -> Title_en: Bleach | Title_jp: Burīchi
+  AniList -> English : Bleach | Romaji  : BLEACH
+  * Title_jp mismatch (Sheet: "Burīchi" | AniList: "BLEACH")
+
+[bloody-monday__kouji-megumi__star-comics] Bloody Monday (Kouji Megumi)
+  Sheet   -> Title_en: Bloody Monday | Title_jp: Buraddi Mandei
+  AniList -> English : Bloody Monday | Romaji  : BLOODY MONDAY
+  * Title_jp mismatch (Sheet: "Buraddi Mandei" | AniList: "BLOODY MONDAY")
+
+[detonation-island__tsutomu-takahashi__gp-publishing] Detonation Island (Tsutomu Takahashi)
+  Sheet   -> Title_en: Detonation Island | Title_jp: Bakuon Rettō
+  AniList -> English : (none) | Romaji  : Bakuon Rettou
+  * Title_en set despite no official AniList English title (Sheet Title_en: "Detonation Island" | AniList Romaji: "Bakuon Rettou")
+  * Title_jp mismatch (Sheet: "Bakuon Rettō" | AniList: "Bakuon Rettou")
+
+[bad-company__toru-fujisawa__dynit] Bad Company (Toru Fujisawa)
+  Sheet   -> Title_en: Bad Company | Title_jp: Baddo Kanpanī
+  AniList -> English : (none) | Romaji  : BAD COMPANY
+  * Title_jp mismatch (Sheet: "Baddo Kanpanī" | AniList: "BAD COMPANY")
+
+[shonan-junai-gumi__toru-fujisawa__dynit] Shonan Junai Gumi (Toru Fujisawa)
+  Sheet   -> Title_en: Shonan Junai Gumi (Young GTO) | Title_jp: Shōnan Junai Gumi
+  AniList -> English : GTO: The Early Years - Shonan Junai Gumi | Romaji  : Shonan Junai Gumi!
+  * Title_en mismatch (Sheet: "Shonan Junai Gumi (Young GTO)" | AniList: "GTO: The Early Years - Shonan Junai Gumi")
+  * Title_jp mismatch (Sheet: "Shōnan Junai Gumi" | AniList: "Shonan Junai Gumi!")
+
+[great-teacher-onizuka__toru-fujisawa__dynit] Great Teacher Onizuka (Toru Fujisawa)
+  Sheet   -> Title_en: Great Teacher Onizuka | Title_jp: Gurēto Tīchā Onizuka
+  AniList -> English : GTO: Great Teacher Onizuka | Romaji  : GTO
+  * Title_en mismatch (Sheet: "Great Teacher Onizuka" | AniList: "GTO: Great Teacher Onizuka")
+  * Title_jp mismatch (Sheet: "Gurēto Tīchā Onizuka" | AniList: "GTO")
+
+[gto-shonan-14-days__toru-fujisawa__dynit] GTO Shonan 14 Days (Toru Fujisawa)
+  Sheet   -> Title_en: GTO: Shonan 14 Days | Title_jp: GTO Shōnan 14 Days
+  AniList -> English : GTO: 14 Days in Shonan | Romaji  : GTO: SHONAN 14 DAYS
+  * Title_en mismatch (Sheet: "GTO: Shonan 14 Days" | AniList: "GTO: 14 Days in Shonan")
+  * Title_jp mismatch (Sheet: "GTO Shōnan 14 Days" | AniList: "GTO: SHONAN 14 DAYS")
+
+[rose-hip-rose__toru-fujisawa__dynit] Rose Hip Rose (Toru Fujisawa)
+  Sheet   -> Title_en: Rose Hip Rose | Title_jp: Rōzu Hippu Rōzu
+  AniList -> English : Rose Hip Rose | Romaji  : Rose Hip Rose
+  * Title_jp mismatch (Sheet: "Rōzu Hippu Rōzu" | AniList: "Rose Hip Rose")
+
+[berserk__kentaro-miura__planet-manga] Berserk (Kentaro Miura)
+  Sheet   -> Title_en: Berserk | Title_jp: Beruseruku
+  AniList -> English : Berserk | Romaji  : Berserk
+  * Title_jp mismatch (Sheet: "Beruseruku" | AniList: "Berserk")
+
+[baron__masayuki-taguchi__ronin-manga] Baron (Masayuki Taguchi)
+  Sheet   -> Title_en: Baron Gong Battle | Title_jp: Baron Gongu Batoru
+  AniList -> English : (none) | Romaji  : Baron Gong Battle
+  * Title_jp mismatch (Sheet: "Baron Gongu Batoru" | AniList: "Baron Gong Battle")
+
+[death-note__takeshi-obata__planet-manga] Death Note (Takeshi Obata)
+  Sheet   -> Title_en: Death Note | Title_jp: Desu Nōto
+  AniList -> English : Death Note | Romaji  : DEATH NOTE
+  * Title_jp mismatch (Sheet: "Desu Nōto" | AniList: "DEATH NOTE")
+
+[bakuman__takeshi-obata__planet-manga] Bakuman. (Takeshi Obata)
+  Sheet   -> Title_en: Bakuman. | Title_jp: Bakuman.
+  AniList -> English : Bakuman。 | Romaji  : Bakuman.
+  * Title_en mismatch (Sheet: "Bakuman." | AniList: "Bakuman。")
+
+[paradise-kiss__ai-yazawa__planet-manga] Paradise Kiss (Ai Yazawa)
+  Sheet   -> Title_en: Paradise Kiss | Title_jp: Paradaisu Kisu
+  AniList -> English : Paradise Kiss | Romaji  : Paradise Kiss
+  * Title_jp mismatch (Sheet: "Paradaisu Kisu" | AniList: "Paradise Kiss")
+
+[100-storie-dell-orrore-prima-di-morire__anji-matono__j-pop] 100 storie dell'orrore prima di morire (Anji Matono)
+  Sheet   -> Title_en: 100 Ghost Stories That Lead to My Death | Title_jp: Boku ga Shinu dake no Hyakumonogatari
+  AniList -> English : 100 Ghost Stories That Will Lead to My Own Death | Romaji  : Boku ga Shinu Dake no Hyakumonogatari
+  * Title_en mismatch (Sheet: "100 Ghost Stories That Lead to My Death" | AniList: "100 Ghost Stories That Will Lead to My Own Death")
+
+[i-cinque-samurai__ryuichi-hoshino__sprea] I Cinque Samurai (Ryuichi Hoshino)
+  Sheet   -> Title_en: Yoroiden Samurai Troopers | Title_jp: Yoroiden Samurai Torūpā
+  AniList -> English : (none) | Romaji  : Yoroiden Samurai Troopers
+  * Title_jp mismatch (Sheet: "Yoroiden Samurai Torūpā" | AniList: "Yoroiden Samurai Troopers")
+
+[babil-junior__mitsuteru-yokoyama__d-visual] Babil Junior (Mitsuteru Yokoyama)
+  Sheet   -> Title_en: Babel II | Title_jp: Babiru Nisei
+  AniList -> English : (none) | Romaji  : Babel 2-sei
+  * Title_en set despite no official AniList English title (Sheet Title_en: "Babel II" | AniList Romaji: "Babel 2-sei")
+  * Title_jp mismatch (Sheet: "Babiru Nisei" | AniList: "Babel 2-sei")
+
+[sono-na-wa-wan-zero-wan__mitsuteru-yokoyama__akita-shoten] Sono na wa Wan-Zero-Wan (Mitsuteru Yokoyama)
+  Sheet   -> Title_en: Sono na wa Wan-Zero-Wan | Title_jp: Sono na wa Wan-Zero-Wan
+  AniList -> English : (none) | Romaji  : Sono Na wa 101
+  * Title_en set despite no official AniList English title (Sheet Title_en: "Sono na wa Wan-Zero-Wan" | AniList Romaji: "Sono Na wa 101")
+  * Title_jp mismatch (Sheet: "Sono na wa Wan-Zero-Wan" | AniList: "Sono Na wa 101")
+
+[babil-junior-ii-the-returner__takashi-noguchi__star-comics] Babil Junior II - The Returner (Takashi Noguchi)
+  Sheet   -> Title_en: Babel II: The Returner | Title_jp: Babiru Nisei - Za Ritānā
+  AniList -> English : (none) | Romaji  : Babel 2-sei: The Returner
+  * Title_en set despite no official AniList English title (Sheet Title_en: "Babel II: The Returner" | AniList Romaji: "Babel 2-sei: The Returner")
+  * Title_jp mismatch (Sheet: "Babiru Nisei - Za Ritānā" | AniList: "Babel 2-sei: The Returner")
+
+[mars__mitsuteru-yokoyama__d-visual] Mars (Mitsuteru Yokoyama)
+  Sheet   -> Title_en: Mars | Title_jp: Māzu
+  AniList -> English : (none) | Romaji  : Mars
+  * Title_jp mismatch (Sheet: "Māzu" | AniList: "Mars")
+

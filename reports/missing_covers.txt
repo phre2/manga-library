@@ -1,0 +1,14 @@
+MISSING COVERS REPORT
+Generated: 2026-12-06T16:55:02.861Z
+Missing covers: 9
+================================================================================
+
+dragon-ball-z-la-battaglia-degli-dei__toei-animation__star-comics | Title: Dragon Ball Z: La battaglia degli Dei | Title_en: Dragon Ball Z: Battle of Gods | Title_ja: ドラゴンボールＺ 神と神 | Art_author: Toei Animation
+oblio-e-altre-storie__junji-ito__j-pop | Title: Oblio e altre storie | Title_en: Junji Ito Masterpiece Collection 6: The Back Alley | Title_ja: 路地裏 | Art_author: Junji Ito
+junji-ito-studies-dai-profondi-abissi-dell-orrore__junji-ito__star-comics | Title: Junji Ito Studies - Dai profondi abissi dell'orrore | Title_en: Junji Ito Studies | Title_ja: 伊藤潤二研究 ホラーの深淵から | Art_author: Junji Ito
+occhi__junji-ito__j-pop | Title: Occhi | Title_en: Eyes (Kocchi wo Miteru) | Title_ja: こっちをみてる | Art_author: Junji Ito
+l-arte-della-junji-ito-collection__junji-ito__j-pop | Title: L'arte della Junji Ito Collection | Title_en: The Art of Junji Ito Collection | Title_ja: 伊藤潤二『コレクション』 | Art_author: Junji Ito
+goldrake__denis-bajram-brice-cossu-alexis-sentenac-yoann-guillo__j-pop | Title: Goldrake | Title_en: Goldorak | Title_ja: ＵＦＯロボ グレンダイザー | Art_author: Denis Bajram, Brice Cossu, Alexis Sentenac & Yoann Guillo
+jeeg-contro-goldrake__luca-papeo__studio-itaca | Title: Jeeg contro Goldrake | Title_en: Jeeg contro Goldrake | Title_ja: 鋼鉄ジーグ対ＵＦＯロボグレンダイザー | Art_author: Luca Papeo
+l-arte-di-jeeg-contro-goldrake__luca-papeo__studio-itaca | Title: L'arte di Jeeg contro Goldrake | Title_en: The Art of Jeeg vs Grendizer | Title_ja: 鋼鉄ジーグ 対 UFOロボ グレンダイザー 画集 | Art_author: Luca Papeo
+i-cavalieri-dello-zodiaco-saint-seiya-time-odyssey__jerome-alquie__star-comics | Title: I Cavalieri dello Zodiaco - Saint Seiya: Time Odyssey | Title_en: Saint Seiya: Time Odyssey | Title_ja: 聖闘士星矢 ＴＩＭＥ　ＯＤＹＳＳＥＹ | Art_author: Jérôme Alquié

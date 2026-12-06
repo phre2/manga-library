@@ -1,0 +1,9 @@
+{
+  "name": "manga-library",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "sync": "node scripts/sync_metadata.mjs"
+  }
+}

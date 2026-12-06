@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#f8fafc" id="theme-color-meta" />
+  <meta name="description" content="Personal manga collection virtual bookshelf with live progress tracking and Japanese serialization archive." />
+  <title>Manga Library — Virtual Bookshelf</title>
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+
+  <!-- Open Graph / Social Preview -->
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://phre2.github.io/manga-library/" />
+  <meta property="og:title" content="Manga Library — Virtual Bookshelf" />
+  <meta property="og:description" content="Personal Manga Collection &amp; Reading Tracker" />
+  <meta property="og:image" content="https://phre2.github.io/manga-library/og-preview.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Manga Library — Personal Manga Collection &amp; Reading Tracker" />
+
+  <!-- X (Twitter) Card -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Manga Library — Virtual Bookshelf" />
+  <meta name="twitter:description" content="Personal Manga Collection &amp; Reading Tracker" />
+  <meta name="twitter:image" content="https://phre2.github.io/manga-library/og-preview.png" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="site-header">
+      <div class="container header-inner">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">
+            <svg class="brand-logo" width="38" height="38" viewBox="0 0 32 32" fill="none">
+              <rect x="1.5" y="1.5" width="29" height="29" rx="7.5" fill="#0f172a" stroke="#3b82f6" stroke-opacity="0.45" stroke-width="1" />
+              <path d="M6.5 9.25C6.5 8.56 7.06 8 7.75 8H14.5C15.33 8 16 8.67 16 9.5V22.5C15.1 21.75 13.85 21.4 12.5 21.4H7.75C7.06 21.4 6.5 20.84 6.5 20.15V9.25Z" fill="#f8fafc" />
+              <path d="M25.5 9.25C25.5 8.56 24.94 8 24.25 8H17.5C16.67 8 16 8.67 16 9.5V22.5C16.9 21.75 18.15 21.4 19.5 21.4H24.25C24.94 21.4 25.5 20.84 25.5 20.15V9.25Z" fill="#e2e8f0" />
+              <line x1="16" y1="9.2" x2="16" y2="22.4" stroke="#0f172a" stroke-width="1.2" stroke-linecap="round" />
+              <rect x="8.5" y="10.5" width="5" height="3.2" rx="0.6" fill="#0f172a" fill-opacity="0.16" />
+              <rect x="8.5" y="15" width="5" height="4" rx="0.6" fill="#0f172a" fill-opacity="0.16" />
+              <path d="M19.5 8H22.2V14.2L20.85 13L19.5 14.2V8Z" fill="#3b82f6" />
+              <rect x="18.2" y="15.8" width="5" height="3.2" rx="0.6" fill="#3b82f6" fill-opacity="0.28" />
+              <line x1="7.5" y1="25" x2="24.5" y2="25" stroke="#3b82f6" stroke-width="1.8" stroke-linecap="round" />
+            </svg>
+          </div>
+          <div class="brand-text">
+            <h1 class="site-title">Manga Library</h1>
+            <p class="site-subtitle">Personal Collection &amp; Serialization Archive</p>
+          </div>
+        </div>
+
+        <div class="header-actions">
+          <div class="segmented-control" role="group" aria-label="Title display language" id="lang-switcher">
+            <button type="button" class="seg-btn is-active" data-lang="en" title="Display English titles (fallback to Romaji)">EN</button>
+            <button type="button" class="seg-btn" data-lang="romaji" title="Display Japanese Romaji titles">Romaji</button>
+            <button type="button" class="seg-btn" data-lang="it" title="Display Italian edition titles">IT</button>
+          </div>
+
+          <button type="button" class="btn btn-secondary" id="open-share-btn" title="Export current shelf as PNG image">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+              <circle cx="8.5" cy="8.5" r="1.5"></circle>
+              <polyline points="21 15 16 10 5 21"></polyline>
+            </svg>
+            <span class="btn-label">Share Shelf</span>
+          </button>
+
+          <button type="button" class="btn btn-icon" id="theme-toggle-btn" aria-label="Switch to AMOLED Dark theme" title="Toggle Clean White / AMOLED Dark">
+            <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+            </svg>
+            <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4"></circle>
+              <path d="M12 2v2"></path>
+              <path d="M12 20v2"></path>
+              <path d="m4.93 4.93 1.41 1.41"></path>
+              <path d="m17.66 17.66 1.41 1.41"></path>
+              <path d="M2 12h2"></path>
+              <path d="M20 12h2"></path>
+              <path d="m6.34 17.66-1.41 1.41"></path>
+              <path d="m19.07 4.93-1.41 1.41"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container main-content">
+      <!-- Subtle sync status notice (only shown when falling back to cache or error) -->
+      <div id="data-status-banner" class="status-banner hidden" role="status" aria-live="polite"></div>
+
+      <!-- KPI Summary Cards -->
+      <section class="kpi-grid" aria-label="Collection summary metrics">
+        <article class="kpi-card">
+          <div class="kpi-label">Volumes Owned</div>
+          <div class="kpi-value tabular-nums" id="kpi-volumes-owned">—</div>
+          <div class="kpi-sub tabular-nums" id="kpi-volumes-sub">Loading collection…</div>
+        </article>
+
+        <article class="kpi-card">
+          <div class="kpi-label">Series in Library</div>
+          <div class="kpi-value tabular-nums" id="kpi-series-count">—</div>
+          <div class="kpi-sub tabular-nums" id="kpi-series-sub">—</div>
+        </article>
+
+        <article class="kpi-card">
+          <div class="kpi-label">Completion Rate</div>
+          <div class="kpi-value tabular-nums" id="kpi-completion-rate">—</div>
+          <div class="kpi-sub" id="kpi-completion-sub">Complete or up to date</div>
+        </article>
+
+        <article class="kpi-card">
+          <div class="kpi-label">Volumes Remaining</div>
+          <div class="kpi-value tabular-nums" id="kpi-volumes-remaining">—</div>
+          <div class="kpi-sub tabular-nums" id="kpi-remaining-sub">Across incomplete series</div>
+        </article>
+      </section>
+
+      <!-- Controls & Filters -->
+      <section class="controls-panel" aria-label="Shelf view and filter controls">
+        <div class="controls-top-row">
+          <div class="view-and-quick">
+            <div class="segmented-control" role="group" aria-label="Shelf layout mode" id="view-switcher">
+              <button type="button" class="seg-btn is-active" data-view="grid">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <rect x="3" y="3" width="7" height="7"></rect>
+                  <rect x="14" y="3" width="7" height="7"></rect>
+                  <rect x="14" y="14" width="7" height="7"></rect>
+                  <rect x="3" y="14" width="7" height="7"></rect>
+                </svg>
+                <span>Shelf Grid</span>
+              </button>
+              <button type="button" class="seg-btn" data-view="creator">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+                  <circle cx="9" cy="7" r="4"></circle>
+                  <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+                  <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                </svg>
+                <span>By Original Creator</span>
+              </button>
+            </div>
+
+            <button type="button" class="quick-pill" id="in-progress-pill" aria-pressed="false">
+              <span class="pill-dot" aria-hidden="true"></span>
+              <span>In Progress &amp; Ongoing</span>
+              <span class="pill-count tabular-nums" id="in-progress-count">0</span>
+            </button>
+
+            <button type="button" class="btn btn-accent-outline hidden" id="copy-missing-btn" title="Copy list of missing volumes to clipboard">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+              </svg>
+              <span>Copy Missing List</span>
+            </button>
+          </div>
+
+          <button type="button" class="btn btn-secondary mobile-filter-toggle" id="mobile-filter-toggle" aria-expanded="false" aria-controls="filter-bar">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
+            </svg>
+            <span>Filters &amp; Sort</span>
+            <span class="filter-active-badge tabular-nums hidden" id="mobile-filter-badge">0</span>
+          </button>
+        </div>
+
+        <div class="filter-bar" id="filter-bar">
+          <div class="filter-field filter-search">
+            <label for="search-input" class="sr-only">Search titles or authors</label>
+            <div class="search-wrap">
+              <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+              <input type="search" id="search-input" placeholder="Search title, creator, story, or artist…" autocomplete="off" />
+              <button type="button" class="search-clear hidden" id="search-clear-btn" aria-label="Clear search">&times;</button>
+            </div>
+          </div>
+
+          <div class="filter-field">
+            <label for="status-filter">Status</label>
+            <select id="status-filter">
+              <option value="all">All Statuses</option>
+              <option value="Complete">Complete</option>
+              <option value="Ongoing up to date">Ongoing up to date</option>
+              <option value="Incomplete">Incomplete</option>
+            </select>
+          </div>
+
+          <div class="filter-field">
+            <label for="creator-filter">Original Creator</label>
+            <select id="creator-filter">
+              <option value="all">All Creators</option>
+            </select>
+          </div>
+
+          <div class="filter-field">
+            <label for="artist-filter">Artist</label>
+            <select id="artist-filter">
+              <option value="all">All Artists</option>
+            </select>
+          </div>
+
+          <div class="filter-field">
+            <label for="recent-filter">Activity</label>
+            <select id="recent-filter">
+              <option value="all">All Time</option>
+              <option value="recent">Added / Updated (30d)</option>
+            </select>
+          </div>
+
+          <div class="filter-field">
+            <label for="sort-select">Sort By</label>
+            <select id="sort-select">
+              <option value="title-asc">Title (A–Z)</option>
+              <option value="year-asc">Original Release Year (Oldest First)</option>
+              <option value="year-desc">Original Release Year (Newest First)</option>
+              <option value="owned-desc">Volumes Owned (High–Low)</option>
+              <option value="missing-desc">Missing Volumes (High–Low)</option>
+            </select>
+          </div>
+
+          <div class="filter-reset-wrap">
+            <button type="button" class="btn btn-ghost hidden" id="reset-filters-btn">Reset</button>
+          </div>
+        </div>
+
+        <div class="results-meta-bar">
+          <span class="results-summary tabular-nums" id="results-summary">Showing 0 series</span>
+          <div class="creator-sort-bar hidden" id="creator-sort-bar">
+            <span class="meta-muted">Group order:</span>
+            <button type="button" class="text-toggle is-active" data-creator-sort="count">Most Series</button>
+            <span class="meta-sep">·</span>
+            <button type="button" class="text-toggle" data-creator-sort="alpha">A–Z</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Main Bookshelf Container -->
+      <section id="shelf-container" class="shelf-container" aria-live="polite">
+        <div class="loading-skeleton" id="loading-skeleton">
+          <div class="skeleton-card"></div>
+          <div class="skeleton-card"></div>
+          <div class="skeleton-card"></div>
+          <div class="skeleton-card"></div>
+          <div class="skeleton-card"></div>
+          <div class="skeleton-card"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <span>Personal Manga Collection</span>
+        <span class="footer-sep">·</span>
+        <span>&copy; <span id="copyright-year" class="copyright-year" title="Collection archive">2026</span></span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Series Detail Modal -->
+  <div class="modal-backdrop hidden" id="detail-modal" role="dialog" aria-modal="true" aria-labelledby="modal-primary-title">
+    <div class="modal-panel detail-modal-panel">
+      <button type="button" class="modal-close" id="detail-modal-close" aria-label="Close series details">&times;</button>
+      <div class="detail-layout">
+        <div class="detail-cover-col">
+          <div class="detail-cover-frame" id="detail-cover-frame"></div>
+        </div>
+        <div class="detail-info-col">
+          <div class="detail-badges-row" id="detail-badges-row"></div>
+          <h2 class="detail-title" id="modal-primary-title"></h2>
+
+          <dl class="titles-table" id="detail-titles-table"></dl>
+
+          <div class="detail-credits" id="detail-credits"></div>
+
+          <div class="detail-progress-cards">
+            <div class="progress-box">
+              <div class="progress-box-label">Library Progress</div>
+              <div class="progress-box-value tabular-nums" id="detail-library-progress"></div>
+            </div>
+            <div class="progress-box hidden" id="detail-jp-box">
+              <div class="progress-box-label">Original Serialization (Japan)</div>
+              <div class="progress-box-value tabular-nums" id="detail-jp-serialization"></div>
+            </div>
+          </div>
+
+          <div class="detail-synopsis-section">
+            <h3 class="section-mini-label">Synopsis</h3>
+            <div class="detail-synopsis" id="detail-synopsis"></div>
+          </div>
+
+          <div class="detail-actions">
+            <button type="button" class="btn btn-secondary" id="copy-direct-link-btn">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+              </svg>
+              <span>Copy Direct Link</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Share Shelf Image Modal -->
+  <div class="modal-backdrop hidden" id="share-modal" role="dialog" aria-modal="true" aria-labelledby="share-modal-title">
+    <div class="modal-panel share-modal-panel">
+      <div class="modal-header-bar">
+        <h2 class="modal-heading" id="share-modal-title">Share Shelf Image</h2>
+        <button type="button" class="modal-close-inline" id="share-modal-close" aria-label="Close share dialog">&times;</button>
+      </div>
+
+      <div class="share-controls">
+        <div class="share-field share-title-field">
+          <label for="share-title-input">Card Title</label>
+          <input type="text" id="share-title-input" maxlength="120" />
+        </div>
+
+        <div class="share-field">
+          <label>Layout</label>
+          <div class="segmented-control" role="group" aria-label="Export layout" id="share-layout-switcher">
+            <button type="button" class="seg-btn is-active" data-layout="social">Social Card (16:9)</button>
+            <button type="button" class="seg-btn" data-layout="full">Full Shelf Grid</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="share-preview-stage" id="share-preview-stage">
+        <div class="share-rendering-indicator hidden" id="share-rendering-indicator">Rendering high-res PNG…</div>
+        <canvas id="share-canvas" class="share-canvas"></canvas>
+      </div>
+
+      <div class="share-footer-actions">
+        <span class="share-hint tabular-nums" id="share-hint"></span>
+        <div class="share-buttons">
+          <button type="button" class="btn btn-secondary" id="share-copy-btn">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+            </svg>
+            <span>Copy Image</span>
+          </button>
+          <button type="button" class="btn btn-primary" id="share-download-btn">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            <span>Download PNG</span>
+          </button>
+          <button type="button" class="btn btn-secondary hidden" id="share-native-btn">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="18" cy="5" r="3"></circle>
+              <circle cx="6" cy="12" r="3"></circle>
+              <circle cx="18" cy="19" r="3"></circle>
+              <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+              <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+            </svg>
+            <span>Share</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hidden Personal Manga Wrapped Overlay -->
+  <div class="modal-backdrop hidden" id="wrapped-modal" role="dialog" aria-modal="true" aria-labelledby="wrapped-title">
+    <div class="modal-panel wrapped-modal-panel">
+      <div class="modal-header-bar">
+        <div>
+          <span class="wrapped-eyebrow">Annual Collection Recap</span>
+          <h2 class="modal-heading" id="wrapped-title">Manga Wrapped</h2>
+        </div>
+        <div class="wrapped-header-controls">
+          <select id="wrapped-year-select" class="wrapped-year-select hidden" aria-label="Select Wrapped year"></select>
+          <button type="button" class="btn btn-primary hidden" id="wrapped-export-btn">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            <span>Export Wrapped PNG</span>
+          </button>
+          <button type="button" class="modal-close-inline" id="wrapped-modal-close" aria-label="Close Manga Wrapped">&times;</button>
+        </div>
+      </div>
+
+      <div id="wrapped-body" class="wrapped-body"></div>
+      <canvas id="wrapped-canvas" class="hidden"></canvas>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>

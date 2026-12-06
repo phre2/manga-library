@@ -959,7 +959,7 @@ function isCompletedStatus(status) {
 
 function isMetaComplete(entry) {
   if (!entry) return false;
-  return Boolean(entry.meta_source);
+  return Boolean(entry.meta_source || entry.manual);
 }
 
 // ---------------------------------------------------------------------------
@@ -1021,6 +1021,7 @@ async function main() {
     const slug = buildRowSlug(row);
     const existing = metaDb[slug];
     const isNewSlug = !existing;
+    const isManual = Boolean(existing?.manual);
 
     const currentVolsOwned = parseVolumesCount(row.Volumes_owned);
     const currentStatus = (row.Status || "").trim();
@@ -1029,10 +1030,10 @@ async function main() {
 
     const existingCoverPath = await findExistingCover(slug);
     const needCover = !existingCoverPath || forceCovers;
-    const needMeta = !isMetaComplete(existing) || refreshMeta;
+    const needMeta = !isManual && (!isMetaComplete(existing) || refreshMeta);
 
     let fetched = null;
-    if (needMeta || (needCover && !existing?.cover_url)) {
+    if (needMeta || (needCover && !existing?.cover_url && !isManual)) {
       fetched = await fetchMetadataThreeTier(row, existing);
     }
 
@@ -1049,10 +1050,10 @@ async function main() {
       }
     }
 
-    // Metadata entry assembly (preserve manual edits unless --refresh-meta)
+    // Metadata entry assembly (preserve manual edits even with --refresh-meta)
     const entry = existing ? { ...existing } : {};
 
-    if (fetched) {
+    if (fetched && !isManual) {
       entry.meta_source = fetched.source;
       if (fetched.anilist_id !== undefined) entry.anilist_id = fetched.anilist_id;
       if (fetched.anilist_title_en !== undefined) {

@@ -1560,6 +1560,11 @@ body.modal-open {
     margin: 0 auto;
   }
 
+  .modal-panel {
+    max-height: calc(100dvh - 28px);
+    overflow-x: hidden;
+  }
+
   .detail-modal-panel,
   .share-modal-panel,
   .wrapped-modal-panel {
@@ -1569,7 +1574,27 @@ body.modal-open {
   .titles-table {
     grid-template-columns: 95px minmax(0, 1fr);
   }
-.share-preview-stage {
+
+  .share-controls {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .share-title-field {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .share-controls .segmented-control {
+    width: 100%;
+  }
+
+  .share-controls .seg-btn {
+    flex: 1;
+  }
+
+  .share-preview-stage {
     max-height: 36dvh;
     padding: 10px;
     margin-top: 12px;
@@ -1578,15 +1603,22 @@ body.modal-open {
   .export-footer-bar {
     flex-direction: column;
     align-items: stretch;
+    gap: 10px;
   }
 
   .export-actions-group {
     display: grid;
     grid-template-columns: 1fr 1fr;
+    gap: 8px;
     width: 100%;
   }
 
+  .export-actions-group #share-copy-btn:has(+ #share-download-btn + #share-native-btn.hidden) {
+    grid-column: 1 / -1;
+  }
+
   .export-actions-group #share-download-btn {
+    order: 3;
     grid-column: 1 / -1;
     height: 42px;
     font-size: 0.9rem;

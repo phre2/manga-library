@@ -166,14 +166,15 @@
     "anilist_title_en": "Tomie",
     "anilist_title_romaji": "Tomie",
     "cover_url": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx30912-LzqytEFBrqUM.jpg",
-    "jp_start_year": 1987,
-    "jp_end_year": 2000,
+    "jp_start_year": 2011,
+    "jp_end_year": 2011,
     "jp_volumes": 2,
     "synopsis_en": "Tomie Kawakami is a mesmerizing femme fatale with long black hair and a beauty mark beneath her left eye. She drives every man who falls for her into obsessive madness and murder—yet no matter how many times she is killed or dismembered, each piece regenerates into another Tomie, spreading an endless cycle of terror.",
     "added_at": "2000-01-01",
     "baseline_pre_2027": true,
     "last_volumes_owned": 1,
-    "last_status": "Complete"
+    "last_status": "Complete",
+    "manual": true
   },
   "il-libro-delle-maledizioni-di-soichi__junji-ito__j-pop": {
     "meta_source": "anilist",
@@ -181,14 +182,15 @@
     "anilist_title_en": "Soichi: Junji Ito Story Collection",
     "anilist_title_romaji": "Souichi no Katte na Noroi",
     "cover_url": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx145235-gv0foCglMlss.jpg",
-    "jp_start_year": 1991,
-    "jp_end_year": 1996,
+    "jp_start_year": 2011,
+    "jp_end_year": 2011,
     "jp_volumes": 1,
     "synopsis_en": "Ten darkly comedic horror tales centered on Soichi Tsujii, a pale, iron-chewing boy obsessed with black magic and voodoo dolls. Whether tormenting his family, terrorizing a home tutor, or crossing paths with the monstrous Fashion Model, Soichi's petty curses invariably spiral out of control.",
     "added_at": "2000-01-01",
     "baseline_pre_2027": true,
     "last_volumes_owned": 1,
-    "last_status": "Complete"
+    "last_status": "Complete",
+    "manual": true
   },
   "lovesick-e-altre-storie__junji-ito__j-pop": {
     "meta_source": "anilist",
@@ -196,14 +198,15 @@
     "anilist_title_en": "Lovesickness: Junji Ito Story Collection",
     "anilist_title_romaji": "Shibito no Koiwazurai",
     "cover_url": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx145265-pGDZHMSunjrG.jpg",
-    "jp_start_year": 1996,
-    "jp_end_year": 2001,
+    "jp_start_year": 2011,
+    "jp_end_year": 2011,
     "jp_volumes": 1,
     "synopsis_en": "Returning to his fog-shrouded hometown, Ryusuke discovers that local girls are taking their own lives after seeking crossroads fortune-telling from a hauntingly handsome boy in black. Haunted by a childhood guilt, Ryusuke must confront the supernatural phenomenon alongside five additional tales of obsession and dread.",
     "added_at": "2000-01-01",
     "baseline_pre_2027": true,
     "last_volumes_owned": 1,
-    "last_status": "Complete"
+    "last_status": "Complete",
+    "manual": true
   },
   "labirinto-e-altre-storie__junji-ito__j-pop": {
     "added_at": "2000-01-01",
@@ -215,20 +218,27 @@
     "anilist_title_en": "Deserter: Junji Ito Story Collection",
     "anilist_title_romaji": "Dassou-hei no Iru Ie",
     "cover_url": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx145268-AMaV3LpD2o9S.jpg",
-    "jp_start_year": 1989,
-    "jp_end_year": 1997,
+    "jp_start_year": 2011,
+    "jp_end_year": 2011,
     "jp_volumes": 1,
-    "synopsis_en": "Twelve early horror short stories by Junji Ito, including Bio House, Face Thief, The Long Hair in the Attic, Unendurable Labyrinth, and the title story Deserter, in which a family keeps a World War II soldier hidden in their home for decades—unaware of the grim secret behind his survival."
+    "synopsis_en": "Twelve early horror short stories by Junji Ito, including Bio House, Face Thief, The Long Hair in the Attic, Unendurable Labyrinth, and the title story Deserter, in which a family keeps a World War II soldier hidden in their home for decades—unaware of the grim secret behind his survival.",
+    "manual": true
   },
   "oblio-e-altre-storie__junji-ito__j-pop": {
     "added_at": "2000-01-01",
     "baseline_pre_2027": true,
     "last_volumes_owned": 1,
     "last_status": "Complete",
-    "jp_start_year": 1990,
-    "jp_end_year": 1998,
+    "jp_start_year": 2011,
+    "jp_end_year": 2011,
     "jp_volumes": 1,
-    "synopsis_en": "Eleven eerie short stories from Junji Ito's Masterpiece Collection, led by Alley—where a lodger discovers a hidden passageway behind his room haunted by murdered children—alongside Descent, The Inn, Smokers' Club, Town of No Roads, Memory, and Ice Cream Bus."
+    "synopsis_en": "Eleven eerie short stories from Junji Ito's Masterpiece Collection, led by Alley—where a lodger discovers a hidden passageway behind his room haunted by murdered children—alongside Descent, The Inn, Smokers' Club, Town of No Roads, Memory, and Ice Cream Bus.",
+    "meta_source": "anilist",
+    "anilist_id": 145268,
+    "anilist_title_en": "Junji Ito Story Collection",
+    "anilist_title_romaji": "Itou Junji Kessakushuu",
+    "cover_url": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx145268-AMaV3LpD2o9S.jpg",
+    "manual": true
   },
   "circo-e-altre-storie__junji-ito__j-pop": {
     "meta_source": "anilist",
@@ -236,14 +246,15 @@
     "anilist_title_en": "Headless Sculptures: Junji Ito Story Collection",
     "anilist_title_romaji": "Kubi no Nai Choukoku",
     "cover_url": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/medium/b210799-sjCHJhHhuxBd.jpg",
-    "jp_start_year": 1991,
-    "jp_end_year": 1997,
+    "jp_start_year": 2011,
+    "jp_end_year": 2011,
     "jp_volumes": 1,
     "synopsis_en": "Twelve unsettling tales by Junji Ito featuring Headless Sculptures—where an art teacher's decapitated statues begin moving on their own—alongside The Circus Has Come to Town, Red Thread, The Bridge, Town of Maps, Scarecrow, and Suicide Note.",
     "added_at": "2000-01-01",
     "baseline_pre_2027": true,
     "last_volumes_owned": 1,
-    "last_status": "Complete"
+    "last_status": "Complete",
+    "manual": true
   },
   "nel-suolo-e-altre-storie__junji-ito__j-pop": {
     "added_at": "2000-01-01",
@@ -255,10 +266,11 @@
     "anilist_title_en": "Tombs: Junji Ito Story Collection",
     "anilist_title_romaji": "Bohyou no Machi",
     "cover_url": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx145268-AMaV3LpD2o9S.jpg",
-    "jp_start_year": 1991,
-    "jp_end_year": 1998,
+    "jp_start_year": 2011,
+    "jp_end_year": 2011,
     "jp_volumes": 1,
-    "synopsis_en": "Nine chilling short stories anchored by Tombs—set in a town where people turn into tombstones wherever they die—alongside body-horror classics Slug Girl, The Window Next Door, The Strange Tale of the Tunnel, and The Bloody Story of Shirosuna."
+    "synopsis_en": "Nine chilling short stories anchored by Tombs—set in a town where people turn into tombstones wherever they die—alongside body-horror classics Slug Girl, The Window Next Door, The Strange Tale of the Tunnel, and The Bloody Story of Shirosuna.",
+    "manual": true
   },
   "il-mostro-frankenstein-e-altre-storie__junji-ito__j-pop": {
     "meta_source": "anilist",
@@ -266,14 +278,15 @@
     "anilist_title_en": "Frankenstein: Junji Ito Story Collection",
     "anilist_title_romaji": "Frankenstein",
     "cover_url": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx145235-gv0foCglMlss.jpg",
-    "jp_start_year": 1994,
-    "jp_end_year": 1998,
+    "jp_start_year": 2012,
+    "jp_end_year": 2012,
     "jp_volumes": 1,
     "synopsis_en": "Junji Ito's faithful, visceral adaptation of Mary Shelley's classic novel Frankenstein, accompanied by six eerie tales featuring the dimensional-anomaly mansion of Oshikiri, Neck Specter, The Hell of the Doll Funeral, and the darkly absurd Boss Non-non.",
     "added_at": "2000-01-01",
     "baseline_pre_2027": true,
     "last_volumes_owned": 1,
-    "last_status": "Complete"
+    "last_status": "Complete",
+    "manual": true
   },
   "ruggito-e-altre-storie__junji-ito__j-pop": {
     "meta_source": "anilist",
@@ -281,14 +294,15 @@
     "anilist_title_en": "Smashed: Junji Ito Story Collection",
     "anilist_title_romaji": "Kaidan",
     "cover_url": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx34628-CmVapm2Hq6z9.jpg",
-    "jp_start_year": 2002,
-    "jp_end_year": 2006,
+    "jp_start_year": 2013,
+    "jp_end_year": 2013,
     "jp_volumes": 1,
     "synopsis_en": "Thirteen macabre stories by Junji Ito, including Bloodsucking Darkness, Ghosts of Prime Time, Earthbound, Library Vision, two Soichi tales, and the title story Smashed—in which a group of friends becomes addicted to a mysterious jungle nectar that brings sudden, violent death.",
     "added_at": "2000-01-01",
     "baseline_pre_2027": true,
     "last_volumes_owned": 1,
-    "last_status": "Complete"
+    "last_status": "Complete",
+    "manual": true
   },
   "brivido-e-altre-storie__junji-ito__j-pop": {
     "meta_source": "anilist",
@@ -303,7 +317,8 @@
     "added_at": "2000-01-01",
     "baseline_pre_2027": true,
     "last_volumes_owned": 1,
-    "last_status": "Complete"
+    "last_status": "Complete",
+    "manual": true
   },
   "voci-e-altre-storie__junji-ito__j-pop": {
     "meta_source": "anilist",
@@ -318,7 +333,8 @@
     "added_at": "2000-01-01",
     "baseline_pre_2027": true,
     "last_volumes_owned": 1,
-    "last_status": "Complete"
+    "last_status": "Complete",
+    "manual": true
   },
   "dark-colors__junji-ito__j-pop": {
     "meta_source": "anilist",
@@ -326,14 +342,15 @@
     "anilist_title_en": null,
     "anilist_title_romaji": "Itou Junji Jisen Kessakushuu: Dark Colors",
     "cover_url": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx186560-jnofoLH7YIXl.jpg",
-    "jp_start_year": 2025,
-    "jp_end_year": 2025,
+    "jp_start_year": 2019,
+    "jp_end_year": 2019,
     "jp_volumes": 1,
     "synopsis_en": "A special full-color self-selected masterpiece collection supervised down to the smallest detail by Junji Ito, presenting iconic horror stories completely reimagined in vivid color alongside exclusive commentary.",
     "added_at": "2000-01-01",
     "baseline_pre_2027": true,
     "last_volumes_owned": 1,
-    "last_status": "Complete"
+    "last_status": "Complete",
+    "manual": true
   },
   "le-storie-dell-orrore-di-mimi__junji-ito__j-pop": {
     "meta_source": "anilist",

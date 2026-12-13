@@ -236,9 +236,12 @@
     return val || "Incomplete";
   }
 
-  function sanitizeRow(rawRecord) {
+  function sanitizeRow(rawRecord, sheetIndex = 0) {
     const slug = buildRowSlug(rawRecord);
-    const clean = { slug };
+    const clean = {
+      slug,
+      sheetIndex: Number.isFinite(rawRecord.sheetIndex) ? rawRecord.sheetIndex : sheetIndex,
+    };
     for (const field of ALLOWED_SHEET_FIELDS) {
       clean[field] = String(rawRecord[field] ?? "").trim();
     }
@@ -268,7 +271,7 @@
         }
       }
       if (!rawRecord.Title) continue;
-      records.push(sanitizeRow(rawRecord));
+      records.push(sanitizeRow(rawRecord, records.length));
     }
 
     return records;
@@ -467,7 +470,7 @@
       state.wrappedLog = cachedWrapped;
     }
     if (Array.isArray(cachedRows) && cachedRows.length > 0) {
-      state.items = cachedRows.map(sanitizeRow);
+      state.items = cachedRows.map((row, idx) => sanitizeRow(row, idx));
       populateFilterDropdowns();
       applyFiltersAndRender();
       return true;
@@ -744,12 +747,14 @@
           const yA = metaA?.jp_start_year ?? Number.POSITIVE_INFINITY;
           const yB = metaB?.jp_start_year ?? Number.POSITIVE_INFINITY;
           if (yA !== yB) return yA - yB;
+          if (a.sheetIndex !== b.sheetIndex) return a.sheetIndex - b.sheetIndex;
           return getDisplayTitle(a).localeCompare(getDisplayTitle(b));
         }
         case "year-desc": {
           const yA = metaA?.jp_start_year ?? Number.NEGATIVE_INFINITY;
           const yB = metaB?.jp_start_year ?? Number.NEGATIVE_INFINITY;
           if (yA !== yB) return yB - yA;
+          if (a.sheetIndex !== b.sheetIndex) return a.sheetIndex - b.sheetIndex;
           return getDisplayTitle(a).localeCompare(getDisplayTitle(b));
         }
         case "owned-desc": {

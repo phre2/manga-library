@@ -32,6 +32,7 @@
     items: [],
     filteredItems: [],
     metaMap: {},
+    metaLoaded: false,
     wrappedLog: {},
     theme: "light",
     lang: "en", // en | romaji | it | ja
@@ -303,6 +304,7 @@
   function getActivityBadge(item) {
     const meta = state.metaMap[item.slug];
     if (!meta) {
+      if (!state.metaLoaded) return null;
       return { type: "new", label: "NEW" };
     }
     if (isWithinRecentWindow(meta.added_at)) {
@@ -463,16 +465,19 @@
     const cachedWrapped = readStorageJson(CACHE_KEYS.wrapped, null);
     const cachedRows = readStorageJson(CACHE_KEYS.csvRows, null);
 
-    if (cachedMeta && typeof cachedMeta === "object") {
+    if (cachedMeta && typeof cachedMeta === "object" && Object.keys(cachedMeta).length > 0) {
       state.metaMap = cachedMeta;
+      state.metaLoaded = true;
     }
     if (cachedWrapped && typeof cachedWrapped === "object") {
       state.wrappedLog = cachedWrapped;
     }
     if (Array.isArray(cachedRows) && cachedRows.length > 0) {
       state.items = cachedRows.map((row, idx) => sanitizeRow(row, idx));
-      populateFilterDropdowns();
-      applyFiltersAndRender();
+      if (state.metaLoaded) {
+        populateFilterDropdowns();
+        applyFiltersAndRender();
+      }
       return true;
     }
     return false;
@@ -494,6 +499,7 @@
 
     if (metaResult.status === "fulfilled" && metaResult.value) {
       state.metaMap = metaResult.value;
+      state.metaLoaded = true;
       writeStorageJson(CACHE_KEYS.meta, state.metaMap);
     }
 

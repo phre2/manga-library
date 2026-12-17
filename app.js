@@ -5,9 +5,9 @@
   const DEFAULT_SHEET_CSV_URL = "";
 
   const CACHE_KEYS = {
-    csvRows: "manga_library_rows_cache_v1",
-    meta: "manga_library_meta_cache_v1",
-    wrapped: "manga_library_wrapped_cache_v1",
+    csvRows: "manga_library_rows_cache_v2",
+    meta: "manga_library_meta_cache_v2",
+    wrapped: "manga_library_wrapped_cache_v2",
     theme: "manga_library_theme_v1",
   };
 
@@ -433,7 +433,7 @@
     try {
       localStorage.setItem(key, JSON.stringify(value));
     } catch {
-      // ignore quota/private-mode errors
+      try { localStorage.removeItem(key); } catch {}
     }
   }
 
@@ -2226,6 +2226,9 @@
   // ---------------------------------------------------------------------------
 
   function init() {
+    ["manga_library_rows_cache_v1", "manga_library_meta_cache_v1", "manga_library_wrapped_cache_v1"].forEach((k) => {
+      try { localStorage.removeItem(k); } catch {}
+    });
     cacheDom();
     dom.copyrightYear.textContent = String(new Date().getFullYear());
     initTheme();

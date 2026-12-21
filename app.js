@@ -13,6 +13,8 @@
 
   const COVER_EXTENSIONS = [".jpg", ".png", ".jpeg", ".webp"];
   const RECENT_DAYS_WINDOW = 30;
+  const VALID_STATUSES = ["all", "Complete", "Ongoing up to date", "Incomplete"];
+  const VALID_SORTS = ["year-asc", "year-desc", "title-asc", "owned-desc", "missing-desc"];
 
   // Strictly permitted sheet fields (Publisher, Genre, Subgenre, Series_universe, Notes, Collection are excluded)
   const ALLOWED_SHEET_FIELDS = [
@@ -55,6 +57,9 @@
   const dom = {};
   let toastTimer = null;
   let shareRenderToken = 0;
+  let searchDebounceTimer = null;
+  let shareTitleDebounceTimer = null;
+  let lastFocusedElement = null;
 
   // ---------------------------------------------------------------------------
   // DOM Cache & Initialization
@@ -238,7 +243,10 @@
   }
 
   function sanitizeRow(rawRecord, sheetIndex = 0) {
-    const slug = buildRowSlug(rawRecord);
+    const slug =
+      typeof rawRecord.slug === "string" && rawRecord.slug.trim()
+        ? rawRecord.slug.trim()
+        : buildRowSlug(rawRecord);
     const clean = {
       slug,
       sheetIndex: Number.isFinite(rawRecord.sheetIndex) ? rawRecord.sheetIndex : sheetIndex,
@@ -391,7 +399,8 @@
     }
 
     const meta = state.metaMap[slug];
-    const orderedExts = [];
+    // Local covers are standardized to .jpg; probe .jpg first to avoid 404 noise
+    const orderedExts = [".jpg"];
 
     if (meta && meta.cover_url) {
       try {
@@ -399,7 +408,7 @@
         const dotIdx = pathname.lastIndexOf(".");
         if (dotIdx !== -1) {
           const ext = pathname.slice(dotIdx);
-          if (COVER_EXTENSIONS.includes(ext)) {
+          if (COVER_EXTENSIONS.includes(ext) && !orderedExts.includes(ext)) {
             orderedExts.push(ext);
           }
         }
@@ -534,7 +543,12 @@
   // ---------------------------------------------------------------------------
 
   function initTheme() {
-    const saved = localStorage.getItem(CACHE_KEYS.theme);
+    let saved = null;
+    try {
+      saved = localStorage.getItem(CACHE_KEYS.theme);
+    } catch {
+      saved = null;
+    }
     const theme = saved === "dark" ? "dark" : "light";
     setTheme(theme, false);
   }
@@ -569,17 +583,17 @@
 
   function parseHashIntoState() {
     const rawHash = window.location.hash.replace(/^#/, "");
-    if (!rawHash) return;
-
     const params = new URLSearchParams(rawHash);
 
     state.lang = ["en", "romaji", "it", "ja"].includes(params.get("lang")) ? params.get("lang") : "en";
     state.view = params.get("view") === "grid" ? "grid" : "creator";
     state.creator = params.get("creator") || "all";
     state.artist = params.get("artist") || "all";
-    state.status = params.get("status") || "all";
+    const rawStatus = params.get("status") || "all";
+    state.status = VALID_STATUSES.includes(rawStatus) ? rawStatus : "all";
     state.search = params.get("q") || "";
-    state.sort = params.get("sort") || "year-asc";
+    const rawSort = params.get("sort") || "year-asc";
+    state.sort = VALID_SORTS.includes(rawSort) ? rawSort : "year-asc";
 
     const filters = params.getAll("filter").flatMap((f) => f.split(",")).filter(Boolean);
     state.inProgressOnly = filters.includes("in-progress");
@@ -595,10 +609,19 @@
 
   function syncControlsFromState() {
     dom.langSwitcher.querySelectorAll(".seg-btn").forEach((btn) => {
-      btn.classList.toggle("is-active", btn.dataset.lang === state.lang);
+      const active = btn.dataset.lang === state.lang;
+      btn.classList.toggle("is-active", active);
+      btn.setAttribute("aria-pressed", String(active));
     });
     dom.viewSwitcher.querySelectorAll(".seg-btn").forEach((btn) => {
-      btn.classList.toggle("is-active", btn.dataset.view === state.view);
+      const active = btn.dataset.view === state.view;
+      btn.classList.toggle("is-active", active);
+      btn.setAttribute("aria-pressed", String(active));
+    });
+    dom.creatorSortBar.querySelectorAll(".text-toggle").forEach((btn) => {
+      const active = btn.dataset.creatorSort === state.creatorSort;
+      btn.classList.toggle("is-active", active);
+      btn.setAttribute("aria-pressed", String(active));
     });
 
     dom.inProgressPill.classList.toggle("is-active", state.inProgressOnly);
@@ -852,7 +875,7 @@
     const rate = seriesCount > 0 ? (upToDateOrComplete / seriesCount) * 100 : 0;
 
     dom.kpiVolumesOwned.textContent = volumesOwned.toLocaleString();
-    dom.kpiVolumesSub.textContent = `Across ${seriesCount} ${seriesCount === 1 ? "series" : "series"}`;
+    dom.kpiVolumesSub.textContent = `Across ${seriesCount} series`;
 
     dom.kpiSeriesCount.textContent = seriesCount.toLocaleString();
     dom.kpiSeriesSub.textContent = `${completeCount} Complete`;
@@ -863,7 +886,7 @@
     dom.kpiVolumesRemaining.textContent = volumesRemaining.toLocaleString();
     dom.kpiRemainingSub.textContent =
       incompleteCount > 0
-        ? `Across ${incompleteCount} incomplete ${incompleteCount === 1 ? "series" : "series"}`
+        ? `Across ${incompleteCount} incomplete series`
         : "No incomplete series";
   }
 
@@ -1074,7 +1097,7 @@
 
       const seriesChip = document.createElement("span");
       seriesChip.className = "stat-chip tabular-nums";
-      seriesChip.textContent = `${group.items.length} ${group.items.length === 1 ? "series" : "series"}`;
+      seriesChip.textContent = `${group.items.length} series`;
 
       const volsChip = document.createElement("span");
       volsChip.className = "stat-chip tabular-nums";
@@ -1234,6 +1257,7 @@
     }
     dom.detailSynopsis.replaceChildren(synFrag);
 
+    captureFocusBeforeModal();
     dom.detailModal.classList.remove("hidden");
     updateBodyScrollLock();
     dom.detailModalClose.focus();
@@ -1267,6 +1291,7 @@
     state.activeModalSlug = null;
     updateHashFromState();
     updateBodyScrollLock();
+    restoreFocusAfterModal();
   }
 
   // ---------------------------------------------------------------------------
@@ -1277,7 +1302,7 @@
     const items = state.filteredItems;
     const seriesCount = items.length;
     const volsOwned = items.reduce((acc, x) => acc + x.Volumes_owned, 0);
-    const suffix = `${seriesCount} ${seriesCount === 1 ? "Series" : "Series"} · ${volsOwned} Volumes`;
+    const suffix = `${seriesCount} Series · ${volsOwned} Volumes`;
 
     if (state.creator !== "all") return `${state.creator} Collection — ${suffix}`;
     if (state.artist !== "all") return `${state.artist} Shelf — ${suffix}`;
@@ -1289,18 +1314,22 @@
   }
 
   function openShareModal() {
+    captureFocusBeforeModal();
     state.shareTitleDirty = false;
     dom.shareTitleInput.value = buildDefaultShareTitle();
     dom.shareNativeBtn.classList.toggle("hidden", !canUseNativeFileShare());
     dom.shareModal.classList.remove("hidden");
     updateBodyScrollLock();
+    dom.shareModalClose.focus();
     renderShareCanvas();
   }
 
   function closeShareModal() {
     if (dom.shareModal.classList.contains("hidden")) return;
+    clearTimeout(shareTitleDebounceTimer);
     dom.shareModal.classList.add("hidden");
     updateBodyScrollLock();
+    restoreFocusAfterModal();
   }
 
   function getCanvasPalette() {
@@ -1350,6 +1379,18 @@
     return null;
   }
 
+  async function resolveCoversInBatches(items, batchSize = 12) {
+    const results = new Array(items.length);
+    for (let i = 0; i < items.length; i += batchSize) {
+      const slice = items.slice(i, i + batchSize);
+      const batch = await Promise.all(slice.map(resolveCoverImageForCanvas));
+      for (let j = 0; j < batch.length; j++) {
+        results[i + j] = batch[j];
+      }
+    }
+    return results;
+  }
+
   function drawRoundedRect(ctx, x, y, w, h, r) {
     const radius = Math.min(r, w / 2, h / 2);
     ctx.beginPath();
@@ -1361,36 +1402,99 @@
     ctx.closePath();
   }
 
+  function truncateCanvasText(ctx, text, maxWidth) {
+    const str = String(text || "");
+    if (!str || ctx.measureText(str).width <= maxWidth) return str;
+    const chars = Array.from(str);
+    let low = 0;
+    let high = chars.length;
+    while (low < high) {
+      const mid = Math.ceil((low + high) / 2);
+      const candidate = chars.slice(0, mid).join("") + "…";
+      if (ctx.measureText(candidate).width <= maxWidth) {
+        low = mid;
+      } else {
+        high = mid - 1;
+      }
+    }
+    return low > 0 ? chars.slice(0, low).join("") + "…" : "…";
+  }
+
   function wrapCanvasText(ctx, text, maxWidth, maxLines) {
     const words = String(text || "").split(/\s+/).filter(Boolean);
     const lines = [];
     let current = "";
     let truncated = false;
 
+    const pushLine = (line) => {
+      if (lines.length < maxLines) {
+        lines.push(line);
+        return true;
+      }
+      truncated = true;
+      return false;
+    };
+
     for (let i = 0; i < words.length; i++) {
       const word = words[i];
       const test = current ? `${current} ${word}` : word;
       if (ctx.measureText(test).width <= maxWidth) {
         current = test;
-      } else {
-        if (current) lines.push(current);
-        current = word;
-        if (lines.length === maxLines) {
-          truncated = true;
+        continue;
+      }
+
+      if (current) {
+        if (!pushLine(current)) {
           current = "";
           break;
         }
+        current = "";
+      }
+
+      if (ctx.measureText(word).width <= maxWidth) {
+        current = word;
+      } else {
+        // Character-level fallback for spaceless CJK or very long tokens
+        const chars = Array.from(word);
+        let chunk = "";
+        let stopped = false;
+        for (const ch of chars) {
+          if (ctx.measureText(chunk + ch).width <= maxWidth) {
+            chunk += ch;
+          } else {
+            if (chunk && !pushLine(chunk)) {
+              stopped = true;
+              chunk = "";
+              break;
+            }
+            chunk = ch;
+          }
+        }
+        if (stopped) {
+          current = "";
+          break;
+        }
+        current = chunk;
+      }
+
+      if (lines.length === maxLines) {
+        truncated = true;
+        current = "";
+        break;
       }
     }
-    if (current && lines.length < maxLines) {
-      lines.push(current);
+
+    if (current) {
+      if (lines.length < maxLines) {
+        lines.push(current);
+      } else {
+        truncated = true;
+      }
     }
+
     if (truncated && lines.length > 0) {
-      let last = lines[lines.length - 1];
-      while (last.length > 1 && ctx.measureText(`${last}…`).width > maxWidth) {
-        last = last.slice(0, -1);
-      }
-      lines[lines.length - 1] = `${last}…`;
+      const last = lines[lines.length - 1];
+      lines[lines.length - 1] = truncateCanvasText(ctx, last + "…", maxWidth);
     }
     return lines;
   }
@@ -1421,7 +1525,7 @@
 
       ctx.fillStyle = palette.muted;
       ctx.font = "600 11px Inter, 'Noto Sans JP', system-ui, sans-serif";
-      ctx.fillText((item.Art_author || "").slice(0, 22), x + 20, y + h - 18);
+      ctx.fillText(truncateCanvasText(ctx, item.Art_author || "", w - 30), x + 20, y + h - 18);
     }
     ctx.restore();
 
@@ -1436,6 +1540,11 @@
   async function renderShareCanvas() {
     const token = ++shareRenderToken;
     dom.shareRenderingIndicator.classList.remove("hidden");
+
+    if (document.fonts && document.fonts.ready) {
+      await document.fonts.ready;
+    }
+    if (token !== shareRenderToken) return;
 
     const items = state.filteredItems;
     const palette = getCanvasPalette();
@@ -1457,7 +1566,7 @@
       canvas.height = H;
 
       const displayItems = items.slice(0, 24);
-      const images = await Promise.all(displayItems.map(resolveCoverImageForCanvas));
+      const images = await resolveCoversInBatches(displayItems, 12);
       if (token !== shareRenderToken) return;
 
       ctx.fillStyle = palette.bg;
@@ -1467,12 +1576,12 @@
       const padX = 72;
       ctx.fillStyle = palette.text;
       ctx.font = "800 40px Inter, 'Noto Sans JP', system-ui, sans-serif";
-      ctx.fillText(titleText.slice(0, 74), padX, 82);
+      ctx.fillText(truncateCanvasText(ctx, titleText, W - padX * 2), padX, 82);
 
       ctx.fillStyle = palette.muted;
       ctx.font = "600 22px Inter, 'Noto Sans JP', system-ui, sans-serif";
       const statsLine = `${items.length} Series  ·  ${totalOwned.toLocaleString()} Volumes Owned  ·  ${rate}% Complete / Up to date`;
-      ctx.fillText(statsLine, padX, 122);
+      ctx.fillText(truncateCanvasText(ctx, statsLine, W - padX * 2), padX, 122);
 
       // Divider
       ctx.fillStyle = palette.border;
@@ -1505,7 +1614,7 @@
 
       dom.shareHint.textContent = `${W}×${H} PNG · Showing ${displayItems.length} of ${items.length} filtered series`;
     } else {
-      // Full Shelf Grid (1440px wide, 6 columns, all filtered items)
+      // Full Shelf Grid (1440px wide, 6 columns, capped safely under iOS Safari 16.7 MP limit)
       const W = 1440;
       const padX = 56;
       const cols = 6;
@@ -1513,15 +1622,19 @@
       const gapY = 44;
       const coverW = Math.floor((W - padX * 2 - gapX * (cols - 1)) / cols);
       const coverH = Math.round(coverW * 1.5);
-      const rows = Math.max(1, Math.ceil(items.length / cols));
+      const rowStride = coverH + gapY;
       const headerH = 160;
       const footerH = 60;
-      const H = Math.min(15000, headerH + rows * (coverH + gapY) + footerH);
+      const maxCanvasHeight = Math.floor(16000000 / W); // ~11111px (< 16.7 MP iOS limit)
+      const maxRows = Math.max(1, Math.floor((maxCanvasHeight - headerH - footerH) / rowStride));
+      const rows = Math.min(maxRows, Math.max(1, Math.ceil(items.length / cols)));
+      const displayItems = items.slice(0, rows * cols);
+      const H = headerH + rows * rowStride + footerH;
 
       canvas.width = W;
       canvas.height = H;
 
-      const images = await Promise.all(items.map(resolveCoverImageForCanvas));
+      const images = await resolveCoversInBatches(displayItems, 12);
       if (token !== shareRenderToken) return;
 
       ctx.fillStyle = palette.bg;
@@ -1529,40 +1642,37 @@
 
       ctx.fillStyle = palette.text;
       ctx.font = "800 34px Inter, 'Noto Sans JP', system-ui, sans-serif";
-      ctx.fillText(titleText.slice(0, 66), padX, 74);
+      ctx.fillText(truncateCanvasText(ctx, titleText, W - padX * 2), padX, 74);
 
       ctx.fillStyle = palette.muted;
       ctx.font = "600 19px Inter, 'Noto Sans JP', system-ui, sans-serif";
-      ctx.fillText(
-        `${items.length} Series  ·  ${totalOwned.toLocaleString()} Volumes Owned  ·  ${rate}% Complete / Up to date`,
-        padX,
-        110
-      );
+      const fullStats = `${items.length} Series  ·  ${totalOwned.toLocaleString()} Volumes Owned  ·  ${rate}% Complete / Up to date`;
+      ctx.fillText(truncateCanvasText(ctx, fullStats, W - padX * 2), padX, 110);
 
       ctx.fillStyle = palette.border;
       ctx.fillRect(padX, 132, W - padX * 2, 2);
 
-      items.forEach((item, i) => {
+      displayItems.forEach((item, i) => {
         const col = i % cols;
         const row = Math.floor(i / cols);
         const x = padX + col * (coverW + gapX);
-        const y = headerH + row * (coverH + gapY);
-        if (y + coverH > H - 20) return;
+        const y = headerH + row * rowStride;
 
         drawCanvasCoverTile(ctx, palette, item, images[i], x, y, coverW, coverH);
 
         ctx.fillStyle = palette.text;
         ctx.font = "600 13px Inter, 'Noto Sans JP', system-ui, sans-serif";
-        const t = getDisplayTitle(item);
-        const truncated = t.length > 24 ? t.slice(0, 23) + "…" : t;
-        ctx.fillText(truncated, x, y + coverH + 18);
+        ctx.fillText(truncateCanvasText(ctx, getDisplayTitle(item), coverW), x, y + coverH + 18);
 
         ctx.fillStyle = palette.muted;
         ctx.font = "500 12px Inter, 'Noto Sans JP', system-ui, sans-serif";
-        ctx.fillText(getStatusMeta(item).pillText, x, y + coverH + 34);
+        ctx.fillText(truncateCanvasText(ctx, getStatusMeta(item).pillText, coverW), x, y + coverH + 34);
       });
 
-      dom.shareHint.textContent = `${W}×${H} PNG · All ${items.length} filtered series`;
+      dom.shareHint.textContent =
+        displayItems.length < items.length
+          ? `${W}×${H} PNG · Showing ${displayItems.length} of ${items.length} filtered series`
+          : `${W}×${H} PNG · All ${items.length} filtered series`;
     }
 
     dom.shareRenderingIndicator.classList.add("hidden");
@@ -1595,8 +1705,10 @@
         showToast("Clipboard image copy is not supported in this browser.");
         return;
       }
-      const blob = await canvasToPngBlob(dom.shareCanvas);
-      await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+      // Pass Promise directly into ClipboardItem to preserve Safari/iOS user gesture
+      await navigator.clipboard.write([
+        new ClipboardItem({ "image/png": canvasToPngBlob(dom.shareCanvas) }),
+      ]);
       showToast("Shelf image copied to clipboard");
     } catch {
       showToast("Could not copy image to clipboard — try Download PNG.");
@@ -1759,9 +1871,11 @@
       dom.wrappedYearSelect.classList.add("hidden");
     }
 
+    captureFocusBeforeModal();
     renderWrappedBody(chosenYear);
     dom.wrappedModal.classList.remove("hidden");
     updateBodyScrollLock();
+    dom.wrappedModalClose.focus();
   }
 
   function renderWrappedBody(yearKey) {
@@ -1836,9 +1950,11 @@
     const mosaic = document.createElement("div");
     mosaic.className = "wrapped-mosaic-grid";
     for (const m of stats.mosaicItems) {
-      const tile = document.createElement("div");
+      const tile = document.createElement("button");
+      tile.type = "button";
       tile.className = "wrapped-mosaic-item";
       tile.title = m.title;
+      tile.setAttribute("aria-label", `${m.title} (${m.badge})`);
       const pseudoItem = { slug: m.slug, Art_author: m.art_author };
       tile.appendChild(createProgressiveCoverImage(pseudoItem, m.title, { lazy: true }));
 
@@ -1864,91 +1980,100 @@
     const stats = computeWrappedStats(yearKey);
     if (!stats) return;
 
-    const palette = getCanvasPalette();
-    const canvas = dom.wrappedCanvas;
-    const ctx = canvas.getContext("2d");
-    const W = 1200;
-    const H = 1500;
-    canvas.width = W;
-    canvas.height = H;
+    try {
+      if (document.fonts && document.fonts.ready) {
+        await document.fonts.ready;
+      }
 
-    const mosaicItems = stats.mosaicItems.slice(0, 18);
-    const images = await Promise.all(
-      mosaicItems.map((m) => resolveCoverImageForCanvas({ slug: m.slug }))
-    );
+      const palette = getCanvasPalette();
+      const canvas = dom.wrappedCanvas;
+      const ctx = canvas.getContext("2d");
+      const W = 1200;
+      const H = 1500;
+      canvas.width = W;
+      canvas.height = H;
 
-    ctx.fillStyle = palette.bg;
-    ctx.fillRect(0, 0, W, H);
+      const mosaicItems = stats.mosaicItems.slice(0, 18);
+      const images = await resolveCoversInBatches(
+        mosaicItems.map((m) => ({ slug: m.slug })),
+        12
+      );
 
-    const padX = 64;
-    ctx.fillStyle = palette.accent;
-    ctx.font = "700 18px Inter, 'Noto Sans JP', system-ui, sans-serif";
-    ctx.fillText("ANNUAL COLLECTION RECAP", padX, 74);
+      ctx.fillStyle = palette.bg;
+      ctx.fillRect(0, 0, W, H);
 
-    ctx.fillStyle = palette.text;
-    ctx.font = "800 52px Inter, 'Noto Sans JP', system-ui, sans-serif";
-    ctx.fillText(`Manga Wrapped ${yearKey}`, padX, 134);
-
-    // 4 Stat boxes
-    const boxW = Math.floor((W - padX * 2 - 20 * 3) / 4);
-    const boxH = 112;
-    const boxY = 172;
-    const statDefs = [
-      ["VOLUMES ACQUIRED", String(stats.totalVolumes)],
-      ["NEW SERIES", String(stats.newSeriesCount)],
-      ["COMPLETED", String(stats.completedCount)],
-      ["TOP ARTIST", stats.topArtist.name.slice(0, 16)],
-    ];
-
-    statDefs.forEach(([label, val], i) => {
-      const bx = padX + i * (boxW + 20);
-      ctx.fillStyle = palette.surface;
-      drawRoundedRect(ctx, bx, boxY, boxW, boxH, 12);
-      ctx.fill();
-      ctx.strokeStyle = palette.border;
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
-
-      ctx.fillStyle = palette.muted;
-      ctx.font = "700 13px Inter, 'Noto Sans JP', system-ui, sans-serif";
-      ctx.fillText(label, bx + 18, boxY + 34);
+      const padX = 64;
+      ctx.fillStyle = palette.accent;
+      ctx.font = "700 18px Inter, 'Noto Sans JP', system-ui, sans-serif";
+      ctx.fillText("ANNUAL COLLECTION RECAP", padX, 74);
 
       ctx.fillStyle = palette.text;
-      ctx.font = "800 28px Inter, 'Noto Sans JP', system-ui, sans-serif";
-      ctx.fillText(val, bx + 18, boxY + 80);
-    });
+      ctx.font = "800 52px Inter, 'Noto Sans JP', system-ui, sans-serif";
+      ctx.fillText(`Manga Wrapped ${yearKey}`, padX, 134);
 
-    // Cover Mosaic (6x3)
-    const cols = 6;
-    const gap = 18;
-    const coverW = Math.floor((W - padX * 2 - gap * (cols - 1)) / cols);
-    const coverH = Math.round(coverW * 1.5);
-    const startY = 330;
+      // 4 Stat boxes
+      const boxW = Math.floor((W - padX * 2 - 20 * 3) / 4);
+      const boxH = 112;
+      const boxY = 172;
+      const statDefs = [
+        ["VOLUMES ACQUIRED", String(stats.totalVolumes)],
+        ["NEW SERIES", String(stats.newSeriesCount)],
+        ["COMPLETED", String(stats.completedCount)],
+        ["TOP ARTIST", stats.topArtist.name],
+      ];
 
-    mosaicItems.forEach((m, i) => {
-      const col = i % cols;
-      const row = Math.floor(i / cols);
-      const x = padX + col * (coverW + gap);
-      const y = startY + row * (coverH + gap);
-      drawCanvasCoverTile(
-        ctx,
-        palette,
-        { slug: m.slug, Title_en: m.title, Title: m.title, Art_author: m.art_author },
-        images[i],
-        x,
-        y,
-        coverW,
-        coverH
-      );
-    });
+      statDefs.forEach(([label, val], i) => {
+        const bx = padX + i * (boxW + 20);
+        ctx.fillStyle = palette.surface;
+        drawRoundedRect(ctx, bx, boxY, boxW, boxH, 12);
+        ctx.fill();
+        ctx.strokeStyle = palette.border;
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
 
-    ctx.fillStyle = palette.muted;
-    ctx.font = "600 18px Inter, 'Noto Sans JP', system-ui, sans-serif";
-    ctx.fillText(`Personal Manga Library · ${yearKey}`, padX, H - 38);
+        ctx.fillStyle = palette.muted;
+        ctx.font = "700 13px Inter, 'Noto Sans JP', system-ui, sans-serif";
+        ctx.fillText(label, bx + 18, boxY + 34);
 
-    const blob = await canvasToPngBlob(canvas);
-    triggerBlobDownload(blob, `manga-wrapped-${yearKey}.png`);
-    showToast(`Exported Manga Wrapped ${yearKey} PNG`);
+        ctx.fillStyle = palette.text;
+        ctx.font = "800 28px Inter, 'Noto Sans JP', system-ui, sans-serif";
+        ctx.fillText(truncateCanvasText(ctx, val, boxW - 36), bx + 18, boxY + 80);
+      });
+
+      // Cover Mosaic (6x3)
+      const cols = 6;
+      const gap = 18;
+      const coverW = Math.floor((W - padX * 2 - gap * (cols - 1)) / cols);
+      const coverH = Math.round(coverW * 1.5);
+      const startY = 330;
+
+      mosaicItems.forEach((m, i) => {
+        const col = i % cols;
+        const row = Math.floor(i / cols);
+        const x = padX + col * (coverW + gap);
+        const y = startY + row * (coverH + gap);
+        drawCanvasCoverTile(
+          ctx,
+          palette,
+          { slug: m.slug, Title_en: m.title, Title: m.title, Art_author: m.art_author },
+          images[i],
+          x,
+          y,
+          coverW,
+          coverH
+        );
+      });
+
+      ctx.fillStyle = palette.muted;
+      ctx.font = "600 18px Inter, 'Noto Sans JP', system-ui, sans-serif";
+      ctx.fillText(`Personal Manga Library · ${yearKey}`, padX, H - 38);
+
+      const blob = await canvasToPngBlob(canvas);
+      triggerBlobDownload(blob, `manga-wrapped-${yearKey}.png`);
+      showToast(`Exported Manga Wrapped ${yearKey} PNG`);
+    } catch {
+      showToast("Failed to export Wrapped PNG.");
+    }
   }
 
   function closeWrappedModal() {
@@ -1957,6 +2082,7 @@
     state.wrappedYear = null;
     updateHashFromState();
     updateBodyScrollLock();
+    restoreFocusAfterModal();
   }
 
   // ---------------------------------------------------------------------------
@@ -1998,6 +2124,7 @@
   }
 
   function resetAllFilters() {
+    clearTimeout(searchDebounceTimer);
     state.inProgressOnly = false;
     state.recentOnly = false;
     state.status = "all";
@@ -2009,11 +2136,54 @@
     applyFiltersAndRender();
   }
 
+  function getActiveModal() {
+    if (!dom.wrappedModal.classList.contains("hidden")) return dom.wrappedModal;
+    if (!dom.shareModal.classList.contains("hidden")) return dom.shareModal;
+    if (!dom.detailModal.classList.contains("hidden")) return dom.detailModal;
+    return null;
+  }
+
+  function captureFocusBeforeModal() {
+    if (!getActiveModal() && document.activeElement instanceof HTMLElement) {
+      lastFocusedElement = document.activeElement;
+    }
+  }
+
+  function restoreFocusAfterModal() {
+    if (getActiveModal()) return;
+    if (lastFocusedElement && lastFocusedElement.isConnected) {
+      lastFocusedElement.focus();
+    }
+    lastFocusedElement = null;
+  }
+
+  function trapModalFocus(e) {
+    const activeModal = getActiveModal();
+    if (!activeModal) return;
+
+    const focusables = [
+      ...activeModal.querySelectorAll(
+        'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      ),
+    ].filter((el) => !el.classList.contains("hidden") && el.offsetParent !== null);
+
+    if (focusables.length === 0) return;
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+
+    if (e.shiftKey) {
+      if (document.activeElement === first || !activeModal.contains(document.activeElement)) {
+        e.preventDefault();
+        last.focus();
+      }
+    } else if (document.activeElement === last || !activeModal.contains(document.activeElement)) {
+      e.preventDefault();
+      first.focus();
+    }
+  }
+
   function updateBodyScrollLock() {
-    const anyOpen =
-      !dom.detailModal.classList.contains("hidden") ||
-      !dom.shareModal.classList.contains("hidden") ||
-      !dom.wrappedModal.classList.contains("hidden");
+    const anyOpen = Boolean(getActiveModal());
     document.body.classList.toggle("modal-open", anyOpen);
   }
 
@@ -2069,7 +2239,9 @@
       if (!btn) return;
       state.creatorSort = btn.dataset.creatorSort;
       dom.creatorSortBar.querySelectorAll(".text-toggle").forEach((b) => {
-        b.classList.toggle("is-active", b.dataset.creatorSort === state.creatorSort);
+        const active = b.dataset.creatorSort === state.creatorSort;
+        b.classList.toggle("is-active", active);
+        b.setAttribute("aria-pressed", String(active));
       });
       renderShelf();
     });
@@ -2093,10 +2265,14 @@
     dom.searchInput.addEventListener("input", () => {
       state.search = dom.searchInput.value;
       dom.searchClearBtn.classList.toggle("hidden", !state.search);
-      applyFiltersAndRender();
+      clearTimeout(searchDebounceTimer);
+      searchDebounceTimer = setTimeout(() => {
+        applyFiltersAndRender();
+      }, 120);
     });
 
     dom.searchClearBtn.addEventListener("click", () => {
+      clearTimeout(searchDebounceTimer);
       state.search = "";
       dom.searchInput.value = "";
       dom.searchClearBtn.classList.add("hidden");
@@ -2150,14 +2326,19 @@
     });
     dom.shareTitleInput.addEventListener("input", () => {
       state.shareTitleDirty = true;
-      renderShareCanvas();
+      clearTimeout(shareTitleDebounceTimer);
+      shareTitleDebounceTimer = setTimeout(() => {
+        renderShareCanvas();
+      }, 180);
     });
     dom.shareLayoutSwitcher.addEventListener("click", (e) => {
       const btn = e.target.closest("[data-layout]");
       if (!btn) return;
       state.shareLayout = btn.dataset.layout;
       dom.shareLayoutSwitcher.querySelectorAll(".seg-btn").forEach((b) => {
-        b.classList.toggle("is-active", b.dataset.layout === state.shareLayout);
+        const active = b.dataset.layout === state.shareLayout;
+        b.classList.toggle("is-active", active);
+        b.setAttribute("aria-pressed", String(active));
       });
       renderShareCanvas();
     });
@@ -2191,8 +2372,12 @@
       }
     });
 
-    // Global Escape & Hashchange
+    // Global Escape, Focus Trap & Hashchange
     document.addEventListener("keydown", (e) => {
+      if (e.key === "Tab") {
+        trapModalFocus(e);
+        return;
+      }
       if (e.key !== "Escape") return;
       if (!dom.wrappedModal.classList.contains("hidden")) {
         closeWrappedModal();

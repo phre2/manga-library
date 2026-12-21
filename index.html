@@ -62,10 +62,10 @@
 
         <div class="header-actions">
           <div class="segmented-control" role="group" aria-label="Title display language" id="lang-switcher">
-            <button type="button" class="seg-btn is-active" data-lang="en" title="Display English titles (fallback to Romaji)">EN</button>
-            <button type="button" class="seg-btn" data-lang="romaji" title="Display Japanese Romaji titles">Romaji</button>
-            <button type="button" class="seg-btn" data-lang="it" title="Display Italian edition titles">IT</button>
-            <button type="button" class="seg-btn" data-lang="ja" title="Display original Japanese titles">日本語</button>
+            <button type="button" class="seg-btn is-active" data-lang="en" aria-pressed="true" title="Display English titles (fallback to Romaji)">EN</button>
+            <button type="button" class="seg-btn" data-lang="romaji" aria-pressed="false" title="Display Japanese Romaji titles">Romaji</button>
+            <button type="button" class="seg-btn" data-lang="it" aria-pressed="false" title="Display Italian edition titles">IT</button>
+            <button type="button" class="seg-btn" data-lang="ja" aria-pressed="false" title="Display original Japanese titles">日本語</button>
           </div>
 
           <div class="header-utility-btns">
@@ -135,7 +135,7 @@
         <div class="controls-top-row">
           <div class="view-and-quick">
             <div class="segmented-control" role="group" aria-label="Shelf layout mode" id="view-switcher">
-              <button type="button" class="seg-btn" data-view="grid">
+              <button type="button" class="seg-btn" data-view="grid" aria-pressed="false">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                   <rect x="3" y="3" width="7" height="7"></rect>
                   <rect x="14" y="3" width="7" height="7"></rect>
@@ -144,7 +144,7 @@
                 </svg>
                 <span>Shelf Grid</span>
               </button>
-              <button type="button" class="seg-btn is-active" data-view="creator">
+              <button type="button" class="seg-btn is-active" data-view="creator" aria-pressed="true">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                   <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
                   <circle cx="9" cy="7" r="4"></circle>
@@ -244,9 +244,9 @@
           <span class="results-summary tabular-nums" id="results-summary">Showing 0 series</span>
           <div class="creator-sort-bar" id="creator-sort-bar">
             <span class="meta-muted">Group order:</span>
-            <button type="button" class="text-toggle is-active" data-creator-sort="count">Most Series</button>
+            <button type="button" class="text-toggle is-active" data-creator-sort="count" aria-pressed="true">Most Series</button>
             <span class="meta-sep">·</span>
-            <button type="button" class="text-toggle" data-creator-sort="alpha">A–Z</button>
+            <button type="button" class="text-toggle" data-creator-sort="alpha" aria-pressed="false">A–Z</button>
           </div>
         </div>
       </section>
@@ -328,17 +328,17 @@
         <button type="button" class="modal-close-inline" id="share-modal-close" aria-label="Close share dialog">&times;</button>
       </div>
 
-      <div class="export-actions-group">
+      <div class="export-controls-bar">
         <div class="share-field share-title-field">
           <label for="share-title-input">Card Title</label>
           <input type="text" id="share-title-input" maxlength="120" />
         </div>
 
         <div class="share-field">
-          <label>Layout</label>
+          <span class="share-field-label">Layout</span>
           <div class="segmented-control" role="group" aria-label="Export layout" id="share-layout-switcher">
-            <button type="button" class="seg-btn is-active" data-layout="social">Social Card (16:9)</button>
-            <button type="button" class="seg-btn" data-layout="full">Full Shelf Grid</button>
+            <button type="button" class="seg-btn is-active" data-layout="social" aria-pressed="true">Social Card (16:9)</button>
+            <button type="button" class="seg-btn" data-layout="full" aria-pressed="false">Full Shelf Grid</button>
           </div>
         </div>
       </div>
@@ -378,6 +378,8 @@
           </button>
         </div>
       </div>
+    </div>
+  </div>
 
   <!-- Hidden Personal Manga Wrapped Overlay -->
   <div class="modal-backdrop hidden" id="wrapped-modal" role="dialog" aria-modal="true" aria-labelledby="wrapped-title">

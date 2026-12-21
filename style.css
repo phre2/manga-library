@@ -10,24 +10,24 @@
 
   --text-primary: #0f172a;
   --text-secondary: #475569;
-  --text-muted: #64748b;
+  --text-muted: #526071;
 
   --accent: #2563eb;
   --accent-hover: #1d4ed8;
   --accent-soft: rgba(37, 99, 235, 0.1);
   --accent-border: rgba(37, 99, 235, 0.25);
 
-  --emerald-bg: rgba(16, 185, 129, 0.92);
+  --emerald-bg: rgba(4, 120, 87, 0.94);
   --emerald-soft: rgba(16, 185, 129, 0.12);
   --emerald-text: #047857;
   --emerald-border: rgba(16, 185, 129, 0.28);
 
-  --cyan-bg: rgba(2, 132, 199, 0.92);
+  --cyan-bg: rgba(3, 105, 161, 0.94);
   --cyan-soft: rgba(2, 132, 199, 0.12);
   --cyan-text: #0369a1;
   --cyan-border: rgba(2, 132, 199, 0.28);
 
-  --amber-bg: rgba(217, 119, 6, 0.94);
+  --amber-bg: rgba(180, 83, 9, 0.95);
   --amber-soft: rgba(217, 119, 6, 0.12);
   --amber-text: #b45309;
   --amber-border: rgba(217, 119, 6, 0.28);
@@ -56,24 +56,24 @@
 
   --text-primary: #f1f5f9;
   --text-secondary: #a1a1aa;
-  --text-muted: #71717a;
+  --text-muted: #8f96a3;
 
   --accent: #3b82f6;
   --accent-hover: #60a5fa;
   --accent-soft: rgba(59, 130, 246, 0.14);
   --accent-border: rgba(59, 130, 246, 0.35);
 
-  --emerald-bg: rgba(5, 150, 105, 0.92);
+  --emerald-bg: rgba(4, 120, 87, 0.94);
   --emerald-soft: rgba(16, 185, 129, 0.14);
   --emerald-text: #34d399;
   --emerald-border: rgba(52, 211, 153, 0.28);
 
-  --cyan-bg: rgba(14, 165, 233, 0.9);
+  --cyan-bg: rgba(3, 105, 161, 0.94);
   --cyan-soft: rgba(14, 165, 233, 0.14);
   --cyan-text: #38bdf8;
   --cyan-border: rgba(56, 189, 248, 0.28);
 
-  --amber-bg: rgba(217, 119, 6, 0.92);
+  --amber-bg: rgba(180, 83, 9, 0.95);
   --amber-soft: rgba(245, 158, 11, 0.14);
   --amber-text: #fbbf24;
   --amber-border: rgba(251, 191, 36, 0.28);
@@ -302,6 +302,29 @@ body.modal-open {
 
 .btn-primary:hover {
   background: var(--accent-hover);
+}
+
+[data-theme="dark"] .btn-primary {
+  background: #2563eb;
+}
+
+[data-theme="dark"] .btn-primary:hover {
+  background: #1d4ed8;
+}
+
+:is(
+  .btn,
+  .seg-btn,
+  .quick-pill,
+  .text-toggle,
+  .modal-close,
+  .modal-close-inline,
+  .credit-chip,
+  .creator-group-header,
+  .wrapped-mosaic-item
+):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .btn-secondary {
@@ -1289,7 +1312,7 @@ body.modal-open {
 }
 
 /* Share Modal */
-.share-controls {
+.export-controls-bar {
   display: flex;
   align-items: end;
   justify-content: space-between;
@@ -1304,7 +1327,8 @@ body.modal-open {
   gap: 5px;
 }
 
-.share-field label {
+.share-field label,
+.share-field .share-field-label {
   font-size: 0.7rem;
   font-weight: 600;
   text-transform: uppercase;
@@ -1424,6 +1448,7 @@ body.modal-open {
   font-size: 1.35rem;
   font-weight: 800;
   color: var(--text-primary);
+  overflow-wrap: anywhere;
 }
 
 .wrapped-stat-sub {
@@ -1440,6 +1465,12 @@ body.modal-open {
 }
 
 .wrapped-mosaic-item {
+  appearance: none;
+  display: block;
+  width: 100%;
+  padding: 0;
+  font-family: inherit;
+  text-align: left;
   border-radius: 8px;
   overflow: hidden;
   border: 1px solid var(--border-hairline);
@@ -1575,7 +1606,7 @@ body.modal-open {
     grid-template-columns: 95px minmax(0, 1fr);
   }
 
-  .share-controls {
+  .export-controls-bar {
     flex-direction: column;
     align-items: stretch;
     gap: 10px;
@@ -1586,12 +1617,26 @@ body.modal-open {
     width: 100%;
   }
 
-  .share-controls .segmented-control {
+  .export-controls-bar .segmented-control {
     width: 100%;
   }
 
-  .share-controls .seg-btn {
+  .export-controls-bar .seg-btn {
     flex: 1;
+  }
+
+  .modal-header-bar {
+    flex-wrap: wrap;
+  }
+
+  .wrapped-header-controls {
+    flex-wrap: wrap;
+    width: 100%;
+    justify-content: flex-end;
+  }
+
+  .wrapped-stat-value {
+    font-size: 1.15rem;
   }
 
   .share-preview-stage {

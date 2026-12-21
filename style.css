@@ -1004,9 +1004,36 @@ body.modal-open {
 
 .footer-inner {
   display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  text-align: center;
+}
+
+.footer-primary {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
   gap: 8px;
+}
+
+.footer-license {
+  margin: 0;
+  font-size: 0.72rem;
+  line-height: 1.5;
+  max-width: 720px;
+}
+
+.footer-license a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.footer-license a:hover {
+  color: var(--text-primary);
 }
 
 .copyright-year {

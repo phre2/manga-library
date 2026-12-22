@@ -58,8 +58,23 @@
   let toastTimer = null;
   let shareRenderToken = 0;
   let searchDebounceTimer = null;
+  let lastTrackedSearch = "";
   let shareTitleDebounceTimer = null;
   let lastFocusedElement = null;
+
+  function trackEvent(eventName, eventData) {
+    try {
+      if (typeof window !== "undefined" && window.umami && typeof window.umami.track === "function") {
+        if (eventData && typeof eventData === "object") {
+          window.umami.track(eventName, eventData);
+        } else {
+          window.umami.track(eventName);
+        }
+      }
+    } catch {
+      // Never break UI or log console errors when blocked by ad blockers
+    }
+  }
 
   // ---------------------------------------------------------------------------
   // DOM Cache & Initialization
@@ -1132,6 +1147,7 @@
 
     state.activeModalSlug = slug;
     updateHashFromState();
+    trackEvent("library_series_open", { slug, view: state.view });
 
     const meta = state.metaMap[slug];
     const displayTitle = getDisplayTitle(item);
@@ -1709,6 +1725,7 @@
       await navigator.clipboard.write([
         new ClipboardItem({ "image/png": canvasToPngBlob(dom.shareCanvas) }),
       ]);
+      trackEvent("library_share_export", { method: "copy", layout: state.shareLayout });
       showToast("Shelf image copied to clipboard");
     } catch {
       showToast("Could not copy image to clipboard — try Download PNG.");
@@ -1719,6 +1736,7 @@
     try {
       const blob = await canvasToPngBlob(dom.shareCanvas);
       triggerBlobDownload(blob, `manga-shelf-${state.shareLayout}.png`);
+      trackEvent("library_share_export", { method: "download", layout: state.shareLayout });
       showToast("PNG downloaded");
     } catch {
       showToast("Failed to export PNG.");
@@ -1733,6 +1751,7 @@
         title: dom.shareTitleInput.value.trim() || "Manga Library Shelf",
         files: [file],
       });
+      trackEvent("library_share_export", { method: "native", layout: state.shareLayout });
     } catch (err) {
       if (err?.name !== "AbortError") {
         showToast("Native share unavailable on this device.");
@@ -2125,6 +2144,7 @@
 
   function resetAllFilters() {
     clearTimeout(searchDebounceTimer);
+    lastTrackedSearch = "";
     state.inProgressOnly = false;
     state.recentOnly = false;
     state.status = "all";
@@ -2215,23 +2235,32 @@
   function bindEvents() {
     dom.themeToggleBtn.addEventListener("click", () => {
       setTheme(state.theme === "dark" ? "light" : "dark", true);
+      trackEvent("library_theme_toggle", { theme: state.theme });
     });
 
     dom.langSwitcher.addEventListener("click", (e) => {
       const btn = e.target.closest("[data-lang]");
       if (!btn) return;
+      const changed = btn.dataset.lang !== state.lang;
       state.lang = btn.dataset.lang;
       syncControlsFromState();
       applyFiltersAndRender();
+      if (changed) {
+        trackEvent("library_view_option", { control: "lang", value: state.lang });
+      }
     });
 
     dom.viewSwitcher.addEventListener("click", (e) => {
       const btn = e.target.closest("[data-view]");
       if (!btn) return;
+      const changed = btn.dataset.view !== state.view;
       state.view = btn.dataset.view;
       syncControlsFromState();
       renderShelf();
       updateHashFromState();
+      if (changed) {
+        trackEvent("library_view_option", { control: "view", value: state.view });
+      }
     });
 
     dom.creatorSortBar.addEventListener("click", (e) => {
@@ -2253,6 +2282,7 @@
       }
       syncControlsFromState();
       applyFiltersAndRender();
+      trackEvent("library_filter_change", { filter: "in_progress", value: state.inProgressOnly });
     });
 
     dom.copyMissingBtn.addEventListener("click", copyMissingVolumesList);
@@ -2268,11 +2298,19 @@
       clearTimeout(searchDebounceTimer);
       searchDebounceTimer = setTimeout(() => {
         applyFiltersAndRender();
+        const trimmed = state.search.trim();
+        if (trimmed.length >= 2 && trimmed !== lastTrackedSearch) {
+          lastTrackedSearch = trimmed;
+          trackEvent("library_search", { has_results: state.filteredItems.length > 0 });
+        } else if (!trimmed) {
+          lastTrackedSearch = "";
+        }
       }, 120);
     });
 
     dom.searchClearBtn.addEventListener("click", () => {
       clearTimeout(searchDebounceTimer);
+      lastTrackedSearch = "";
       state.search = "";
       dom.searchInput.value = "";
       dom.searchClearBtn.classList.add("hidden");
@@ -2287,26 +2325,31 @@
       }
       syncControlsFromState();
       applyFiltersAndRender();
+      trackEvent("library_filter_change", { filter: "status", value: state.status });
     });
 
     dom.creatorFilter.addEventListener("change", () => {
       state.creator = dom.creatorFilter.value;
       applyFiltersAndRender();
+      trackEvent("library_filter_change", { filter: "creator", value: state.creator });
     });
 
     dom.artistFilter.addEventListener("change", () => {
       state.artist = dom.artistFilter.value;
       applyFiltersAndRender();
+      trackEvent("library_filter_change", { filter: "artist", value: state.artist });
     });
 
     dom.recentFilter.addEventListener("change", () => {
       state.recentOnly = dom.recentFilter.value === "recent";
       applyFiltersAndRender();
+      trackEvent("library_filter_change", { filter: "recent", value: dom.recentFilter.value });
     });
 
     dom.sortSelect.addEventListener("change", () => {
       state.sort = dom.sortSelect.value;
       applyFiltersAndRender();
+      trackEvent("library_view_option", { control: "sort", value: state.sort });
     });
 
     dom.resetFiltersBtn.addEventListener("click", resetAllFilters);

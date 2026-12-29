@@ -14,21 +14,6 @@
     "last_volumes_owned": 42,
     "last_status": "Complete"
   },
-  "dragon-ball-super__toyotarou__star-comics": {
-    "meta_source": "anilist",
-    "anilist_id": 86508,
-    "anilist_title_en": "Dragon Ball Super",
-    "anilist_title_romaji": "Dragon Ball Super",
-    "cover_url": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx86508-QSahE7mTFEXl.png",
-    "jp_start_year": 2015,
-    "jp_end_year": null,
-    "jp_volumes": null,
-    "synopsis_en": "Having defeated Majin Boo, Goku is starting to get bored with his peaceful life on Earth. Elsewhere in the universe, the God of Destruction, Beerus, and his attendant Whis travel from planet to planet in search of food and entertainment. Reminded of a prophetic dream about a warrior known as the Super Saiyan God, Beerus sets his sights on Earth, sparking a new era of cosmic battles for Goku and Vegeta.",
-    "added_at": "2000-01-01",
-    "baseline_pre_2027": true,
-    "last_volumes_owned": 24,
-    "last_status": "Ongoing up to date"
-  },
   "dragon-ball-z-la-battaglia-degli-dei__toei-animation__star-comics": {
     "added_at": "2000-01-01",
     "baseline_pre_2027": true,
@@ -1585,21 +1570,6 @@
     "last_volumes_owned": 8,
     "last_status": "Complete"
   },
-  "sono-na-wa-wan-zero-wan__mitsuteru-yokoyama__akita-shoten": {
-    "meta_source": "anilist",
-    "anilist_id": 80945,
-    "anilist_title_en": null,
-    "anilist_title_romaji": "Sono Na wa 101",
-    "cover_url": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx80945-skQYLwUJv6PP.png",
-    "jp_start_year": 1977,
-    "jp_end_year": 1979,
-    "jp_volumes": 5,
-    "synopsis_en": "Mitsuteru Yokoyama's direct sequel to Babel II: hunted by US military and CIA agents who have engineered super-powered soldiers from his own blood sample—and cut off from his three guardians—Koichi fights alone under the codename 101.",
-    "added_at": "2000-01-01",
-    "baseline_pre_2027": true,
-    "last_volumes_owned": 3,
-    "last_status": "Complete"
-  },
   "babil-junior-ii-the-returner__takashi-noguchi__star-comics": {
     "meta_source": "anilist",
     "anilist_id": 110293,
@@ -1659,5 +1629,50 @@
     "baseline_pre_2027": true,
     "last_volumes_owned": 1,
     "last_status": "Ongoing up to date"
+  },
+  "dragon-ball-super__toyotaro__star-comics": {
+    "meta_source": "anilist",
+    "anilist_id": 86508,
+    "anilist_title_en": "Dragon Ball Super",
+    "anilist_title_romaji": "Dragon Ball Super",
+    "cover_url": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx86508-QSahE7mTFEXl.png",
+    "jp_start_year": 2015,
+    "jp_end_year": null,
+    "jp_volumes": null,
+    "synopsis_en": "Having defeated Majin Boo, Goku is starting to get bored with his peaceful life on Earth. Elsewhere in the universe, the God of Destruction, Beerus, and his attendant Whis travel from planet to planet in search of food and entertainment. Reminded of a prophetic dream about a warrior known as the Super Saiyan God, Beerus sets his sights on Earth, sparking a new era of cosmic battles for Goku and Vegeta.",
+    "added_at": "2000-01-01",
+    "baseline_pre_2027": true,
+    "last_volumes_owned": 24,
+    "last_status": "Ongoing up to date"
+  },
+  "kotetsu-jeeg-a-k-a-jeegfried__kazumi-hoshi__sentinel": {
+    "meta_source": "anilist",
+    "anilist_id": 208072,
+    "anilist_title_en": null,
+    "anilist_title_romaji": "Koutetsu Jeeg",
+    "jp_start_year": 2022,
+    "jp_end_year": 2022,
+    "jp_volumes": 1,
+    "synopsis_en": "A 60-page full-color one-shot manga by Kazumi Hoshi created for the second \"Comic x Toy\" collaboration between Dynamic Planning and Sentinel, bundled with the METAMOR-FORCE Kotetsu Jeeg a.k.a. Jeegfried figure. It reimagines Steel Jeeg as Jeegfried, a transforming guardian robot capable of shifting into vehicle mode with Hiroshi forming its head.",
+    "added_at": "2026-12-29",
+    "baseline_pre_2027": true,
+    "last_volumes_owned": 1,
+    "last_status": "Complete",
+    "manual": true
+  },
+  "sono-na-wa-101__mitsuteru-yokoyama__akita-shoten": {
+    "meta_source": "anilist",
+    "anilist_id": 80945,
+    "anilist_title_en": null,
+    "anilist_title_romaji": "Sono Na wa 101",
+    "cover_url": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx80945-skQYLwUJv6PP.png",
+    "jp_start_year": 1977,
+    "jp_end_year": 1979,
+    "jp_volumes": 5,
+    "synopsis_en": "Mitsuteru Yokoyama's direct sequel to Babel II: hunted by US military and CIA agents who have engineered super-powered soldiers from his own blood sample—and cut off from his three guardians—Koichi fights alone under the codename 101.",
+    "added_at": "2000-01-01",
+    "baseline_pre_2027": true,
+    "last_volumes_owned": 3,
+    "last_status": "Complete"
   }
 }

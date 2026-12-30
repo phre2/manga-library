@@ -1674,5 +1674,51 @@
     "baseline_pre_2027": true,
     "last_volumes_owned": 3,
     "last_status": "Complete"
+  },
+  "gekiman-come-ho-creato-devilman__go-nagai__j-pop": {
+    "meta_source": "anilist",
+    "anilist_id": 54773,
+    "anilist_title_en": null,
+    "anilist_title_romaji": "Gekiman!",
+    "cover_url": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx54773-gDzidBAFvE1a.jpg",
+    "jp_start_year": 2010,
+    "jp_end_year": 2012,
+    "jp_volumes": 6,
+    "synopsis_en": "An autobiographical manga about the career of Nagai Go and how his most known works were born.\n\nHow a young Nagai Go, struggling to break out of his typecasting as the go-to guy for gag manga by breaking into the sophisticated world of story manga.\n\nNote: This part of Gekiman! mostly focuses on Devilman.",
+    "added_at": "2026-12-30",
+    "baseline_pre_2027": true,
+    "last_volumes_owned": 3,
+    "last_status": "Complete"
+  },
+  "il-leone-nero__go-nagai__hikari": {
+    "meta_source": "anilist",
+    "anilist_id": 72785,
+    "anilist_title_en": null,
+    "anilist_title_romaji": "Kuro no Shishi",
+    "cover_url": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx72785-MmZPtR4bNgdG.png",
+    "jp_start_year": 1978,
+    "jp_end_year": 1979,
+    "jp_volumes": 4,
+    "synopsis_en": "One of Go Nagai's first works, this violent period piece takes place in the 1500s and stars a talented low ranking ninja named Shishimaru. In it, Shishimaru fights against Ginnai Doma (an immortal samurai who, despite being butchered multiple times, doesn't die) because Ginnai murdered his comrades. Despite being set in historical times, it has machine guns/lasers/robots/atomic reactors with no real explaination.",
+    "added_at": "2026-12-30",
+    "baseline_pre_2027": true,
+    "last_volumes_owned": 4,
+    "last_status": "Complete"
+  },
+  "go-nagai-horror__go-nagai__hikari": {
+    "meta_source": "anilist",
+    "anilist_id": 181274,
+    "anilist_title_en": null,
+    "anilist_title_romaji": "Kowasugiru Go Nagai - Kuzureru-hen",
+    "cover_url": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/medium/b181274-xeKKckQ273xH.jpg",
+    "jp_start_year": 2018,
+    "jp_end_year": 2018,
+    "jp_volumes": 2,
+    "synopsis_en": "Anthology collecting some of the best horror stories written and drawn by Go Nagai.",
+    "added_at": "2026-12-30",
+    "baseline_pre_2027": true,
+    "last_volumes_owned": 2,
+    "last_status": "Complete",
+    "manual": true
   }
 }

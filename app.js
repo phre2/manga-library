@@ -50,8 +50,11 @@
     activeModalSlug: null,
     wrappedYear: null,
     shareLayout: "social", // social | full
+    shareSlideIndex: 0,
+    shareExportBusy: false,
     shareTitleDirty: false,
     coverExtResolved: new Map(), // slug -> resolved url or null
+    coverImageCache: new Map(), // slug -> HTMLImageElement or null
   };
 
   const dom = {};
@@ -139,9 +142,15 @@
     dom.shareLayoutSwitcher = document.getElementById("share-layout-switcher");
     dom.shareCanvas = document.getElementById("share-canvas");
     dom.shareRenderingIndicator = document.getElementById("share-rendering-indicator");
+    dom.exportPager = document.getElementById("export-pager");
+    dom.exportPrevBtn = document.getElementById("export-prev-btn");
+    dom.exportNextBtn = document.getElementById("export-next-btn");
+    dom.exportPagerStatus = document.getElementById("export-pager-status");
     dom.shareHint = document.getElementById("share-hint");
     dom.shareCopyBtn = document.getElementById("share-copy-btn");
     dom.shareDownloadBtn = document.getElementById("share-download-btn");
+    dom.shareDownloadAllBtn = document.getElementById("share-download-all-btn");
+    dom.shareDownloadAllLabel = document.getElementById("share-download-all-label");
     dom.shareNativeBtn = document.getElementById("share-native-btn");
 
     // Wrapped Modal
@@ -832,6 +841,7 @@
 
     const matched = state.items.filter((item) => matchesBaseFilters(item));
     state.filteredItems = sortItems(matched);
+    state.shareSlideIndex = 0;
 
     updateKpis(state.filteredItems);
     updateFilterIndicators();
@@ -1329,11 +1339,126 @@
     return `Manga Library — ${suffix}`;
   }
 
+  function getSocialPagination(itemCount) {
+    const count = Math.max(0, itemCount);
+    const isMulti = count > 24;
+    const cols = isMulti ? 10 : 8;
+    const rows = 3;
+    const perSlide = cols * rows;
+    const totalSlides = Math.max(1, Math.ceil(count / perSlide));
+    return { cols, rows, perSlide, totalSlides, isMulti };
+  }
+
+  function computeFullShelfLayout(itemCount) {
+    const count = Math.max(0, itemCount);
+    const isWall = count > 18;
+    const cols = isWall
+      ? Math.min(16, Math.max(8, Math.round(Math.sqrt(count * 1.5))))
+      : 6;
+    const baseW = isWall ? (cols <= 9 ? 1920 : 2400) : 1440;
+    const rows = Math.max(1, Math.ceil(count / cols));
+    const MAX_PIXELS = 15_500_000;
+    const MAX_DIM = 4096;
+
+    const measure = (scale) => {
+      const W = Math.max(320, Math.round(baseW * scale));
+      const padX = isWall
+        ? Math.max(20, Math.round(baseW * 0.03 * scale))
+        : Math.max(20, Math.round(56 * scale));
+      const gapX = isWall
+        ? Math.max(4, Math.round(16 * scale))
+        : Math.max(6, Math.round(20 * scale));
+      const gapY = isWall
+        ? Math.max(4, Math.round(16 * scale))
+        : Math.max(6, Math.round(18 * scale));
+      const captionH = isWall ? 0 : Math.max(28, Math.round(58 * scale));
+      const headerH = isWall
+        ? Math.max(80, Math.round(190 * scale))
+        : Math.max(80, Math.round(160 * scale));
+      const footerH = isWall
+        ? Math.max(32, Math.round(70 * scale))
+        : Math.max(32, Math.round(64 * scale));
+
+      const availW = W - padX * 2 - gapX * (cols - 1);
+      const coverW = Math.max(12, Math.floor(availW / cols));
+      const coverH = Math.max(18, Math.round(coverW * 1.5));
+      const gridW = cols * coverW + (cols - 1) * gapX;
+      const gridOffsetX = Math.floor((W - gridW) / 2);
+      const rowStride = coverH + captionH + gapY;
+      const gridH = rows * (coverH + captionH) + Math.max(0, rows - 1) * gapY;
+      const H = headerH + gridH + footerH;
+
+      return {
+        isWall,
+        cols,
+        rows,
+        baseW,
+        scale,
+        W,
+        H,
+        padX,
+        gapX,
+        gapY,
+        captionH,
+        headerH,
+        footerH,
+        coverW,
+        coverH,
+        gridW,
+        gridOffsetX,
+        rowStride,
+      };
+    };
+
+    let layout = measure(1);
+    if (layout.W * layout.H > MAX_PIXELS || Math.max(layout.W, layout.H) > MAX_DIM) {
+      const pixelScale =
+        layout.W * layout.H > MAX_PIXELS
+          ? Math.sqrt(MAX_PIXELS / (layout.W * layout.H))
+          : 1;
+      const dimScale =
+        Math.max(layout.W, layout.H) > MAX_DIM
+          ? MAX_DIM / Math.max(layout.W, layout.H)
+          : 1;
+      let s = Math.min(pixelScale, dimScale);
+      layout = measure(s);
+      while (
+        (layout.W * layout.H > MAX_PIXELS || Math.max(layout.W, layout.H) > MAX_DIM) &&
+        s > 0.1
+      ) {
+        s *= 0.97;
+        layout = measure(s);
+      }
+    }
+
+    return layout;
+  }
+
+  function syncShareCarouselUi(itemCount) {
+    const { totalSlides } = getSocialPagination(itemCount);
+    state.shareSlideIndex = Math.min(Math.max(0, state.shareSlideIndex), totalSlides - 1);
+    const showCarousel = state.shareLayout === "social" && totalSlides > 1;
+
+    dom.exportPager.classList.toggle("hidden", !showCarousel);
+    dom.shareDownloadAllBtn.classList.toggle("hidden", !showCarousel);
+
+    if (showCarousel) {
+      dom.exportPagerStatus.textContent = `Slide ${state.shareSlideIndex + 1} / ${totalSlides}`;
+      dom.exportPrevBtn.disabled = state.shareSlideIndex <= 0;
+      dom.exportNextBtn.disabled = state.shareSlideIndex >= totalSlides - 1;
+      if (!state.shareExportBusy) {
+        dom.shareDownloadAllLabel.textContent = `Download All (${totalSlides})`;
+      }
+    }
+  }
+
   function openShareModal() {
     captureFocusBeforeModal();
     state.shareTitleDirty = false;
+    state.shareSlideIndex = 0;
     dom.shareTitleInput.value = buildDefaultShareTitle();
     dom.shareNativeBtn.classList.toggle("hidden", !canUseNativeFileShare());
+    syncShareCarouselUi(state.filteredItems.length);
     dom.shareModal.classList.remove("hidden");
     updateBodyScrollLock();
     dom.shareModalClose.focus();
@@ -1383,15 +1508,20 @@
   }
 
   async function resolveCoverImageForCanvas(item) {
+    if (state.coverImageCache.has(item.slug)) {
+      return state.coverImageCache.get(item.slug);
+    }
     const candidates = getCoverCandidates(item.slug);
     for (const src of candidates) {
       const img = await loadImageSafe(src);
       if (img) {
         state.coverExtResolved.set(item.slug, src);
+        state.coverImageCache.set(item.slug, img);
         return img;
       }
     }
     state.coverExtResolved.set(item.slug, null);
+    state.coverImageCache.set(item.slug, null);
     return null;
   }
 
@@ -1516,8 +1646,9 @@
   }
 
   function drawCanvasCoverTile(ctx, palette, item, img, x, y, w, h) {
+    const radius = Math.max(4, Math.min(10, Math.round(w * 0.06)));
     ctx.save();
-    drawRoundedRect(ctx, x, y, w, h, 10);
+    drawRoundedRect(ctx, x, y, w, h, radius);
     ctx.clip();
 
     if (img) {
@@ -1527,168 +1658,285 @@
       const dh = img.height * scale;
       ctx.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
     } else {
+      const fontScale = Math.min(1, w / 160);
+      const spineX = x + Math.max(5, Math.round(10 * fontScale));
+      const padLeft = Math.max(10, Math.round(20 * fontScale));
+      const padRight = Math.max(6, Math.round(10 * fontScale));
+      const titleSize = Math.max(9, Math.round(15 * fontScale));
+      const lineStep = Math.max(12, Math.round(20 * fontScale));
+      const authorSize = Math.max(8, Math.round(11 * fontScale));
+      const textMaxW = Math.max(20, w - padLeft - padRight);
+
       ctx.fillStyle = palette.fallbackBg;
       ctx.fillRect(x, y, w, h);
       ctx.fillStyle = palette.spine;
-      ctx.fillRect(x + 10, y, 2, h);
+      ctx.fillRect(spineX, y, Math.max(1, Math.round(2 * fontScale)), h);
 
       ctx.fillStyle = palette.text;
-      ctx.font = "700 15px Inter, 'Noto Sans JP', system-ui, sans-serif";
-      const lines = wrapCanvasText(ctx, getDisplayTitle(item), w - 30, 4);
+      ctx.font = `700 ${titleSize}px Inter, 'Noto Sans JP', system-ui, sans-serif`;
+      const lines = wrapCanvasText(ctx, getDisplayTitle(item), textMaxW, 4);
       lines.forEach((line, idx) => {
-        ctx.fillText(line, x + 20, y + 36 + idx * 20);
+        ctx.fillText(line, x + padLeft, y + Math.round(36 * fontScale) + idx * lineStep);
       });
 
       ctx.fillStyle = palette.muted;
-      ctx.font = "600 11px Inter, 'Noto Sans JP', system-ui, sans-serif";
-      ctx.fillText(truncateCanvasText(ctx, item.Art_author || "", w - 30), x + 20, y + h - 18);
+      ctx.font = `600 ${authorSize}px Inter, 'Noto Sans JP', system-ui, sans-serif`;
+      ctx.fillText(
+        truncateCanvasText(ctx, item.Art_author || "", textMaxW),
+        x + padLeft,
+        y + h - Math.max(10, Math.round(18 * fontScale))
+      );
     }
     ctx.restore();
 
     ctx.save();
-    drawRoundedRect(ctx, x, y, w, h, 10);
+    drawRoundedRect(ctx, x, y, w, h, radius);
     ctx.strokeStyle = palette.border;
-    ctx.lineWidth = 1.5;
+    ctx.lineWidth = w < 100 ? 1 : 1.5;
     ctx.stroke();
     ctx.restore();
   }
 
+  function buildShareStatsLine(items) {
+    const totalOwned = items.reduce((sum, x) => sum + x.Volumes_owned, 0);
+    const upToDateCount = items.filter(
+      (x) => x.Status === "Complete" || x.Status === "Ongoing up to date"
+    ).length;
+    const rate = items.length > 0 ? Math.round((upToDateCount / items.length) * 100) : 0;
+    return `${items.length} Series  ·  ${totalOwned.toLocaleString()} Volumes Owned  ·  ${rate}% Complete / Up to date`;
+  }
+
+  function drawSocialSlideToCanvas(canvas, allItems, slideIndex, palette, titleText, images) {
+    const W = 1920;
+    const H = 1080;
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext("2d");
+
+    const { cols, rows, perSlide, totalSlides, isMulti } = getSocialPagination(allItems.length);
+    const safeSlide = Math.min(Math.max(0, slideIndex), totalSlides - 1);
+    const sliceStart = safeSlide * perSlide;
+    const slideItems = allItems.slice(sliceStart, sliceStart + perSlide);
+
+    ctx.fillStyle = palette.bg;
+    ctx.fillRect(0, 0, W, H);
+
+    // Header
+    const padX = 72;
+    ctx.fillStyle = palette.text;
+    ctx.font = "800 40px Inter, 'Noto Sans JP', system-ui, sans-serif";
+    ctx.fillText(truncateCanvasText(ctx, titleText, W - padX * 2), padX, 82);
+
+    ctx.fillStyle = palette.muted;
+    ctx.font = "600 22px Inter, 'Noto Sans JP', system-ui, sans-serif";
+    const statsLine = buildShareStatsLine(allItems);
+    ctx.fillText(truncateCanvasText(ctx, statsLine, W - padX * 2), padX, 122);
+
+    // Divider
+    ctx.fillStyle = palette.border;
+    ctx.fillRect(padX, 148, W - padX * 2, 2);
+
+    // Cover Grid strictly bounded by both available width and available height
+    const gridTop = 172;
+    const gridBottom = 1018;
+    const availW = W - padX * 2;
+    const availH = gridBottom - gridTop;
+    const gapX = isMulti ? 19 : 24;
+    const gapY = isMulti ? 20 : 22;
+
+    const maxWByWidth = Math.floor((availW - gapX * (cols - 1)) / cols);
+    const maxHByHeight = Math.floor((availH - gapY * (rows - 1)) / rows);
+    const coverW = Math.min(maxWByWidth, Math.floor(maxHByHeight / 1.5));
+    const coverH = Math.round(coverW * 1.5);
+
+    const usedCols =
+      totalSlides === 1 ? Math.min(cols, Math.max(1, slideItems.length)) : cols;
+    const usedRows =
+      totalSlides === 1 ? Math.max(1, Math.ceil(slideItems.length / cols)) : rows;
+    const gridW = usedCols * coverW + (usedCols - 1) * gapX;
+    const gridH = usedRows * coverH + (usedRows - 1) * gapY;
+    const startX = Math.floor((W - gridW) / 2);
+    const startY = gridTop + Math.floor((availH - gridH) / 2);
+
+    slideItems.forEach((item, i) => {
+      const col = i % cols;
+      const row = Math.floor(i / cols);
+      const x = startX + col * (coverW + gapX);
+      const y = startY + row * (coverH + gapY);
+      drawCanvasCoverTile(ctx, palette, item, images[i], x, y, coverW, coverH);
+    });
+
+    // Footer
+    ctx.fillStyle = palette.muted;
+    ctx.font = "600 18px Inter, 'Noto Sans JP', system-ui, sans-serif";
+    const startNum = sliceStart + 1;
+    const endNum = sliceStart + slideItems.length;
+    const footerText =
+      totalSlides > 1
+        ? `Part ${safeSlide + 1} of ${totalSlides}  ·  Series ${startNum}–${endNum} of ${allItems.length}  ·  Personal Manga Library`
+        : "Personal Manga Library";
+    ctx.fillText(truncateCanvasText(ctx, footerText, W - padX * 2), padX, H - 28);
+
+    return {
+      W,
+      H,
+      cols,
+      rows,
+      coverW,
+      coverH,
+      slideIndex: safeSlide,
+      totalSlides,
+      startNum,
+      endNum,
+      slideCount: slideItems.length,
+    };
+  }
+
+  function drawFullShelfToCanvas(canvas, items, palette, titleText, images) {
+    const layout = computeFullShelfLayout(items.length);
+    const {
+      isWall,
+      cols,
+      baseW,
+      scale: sf,
+      W,
+      H,
+      gapX,
+      headerH,
+      coverW,
+      coverH,
+      gridW,
+      gridOffsetX,
+      rowStride,
+    } = layout;
+
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext("2d");
+
+    ctx.fillStyle = palette.bg;
+    ctx.fillRect(0, 0, W, H);
+
+    const alignX = gridOffsetX;
+    const alignW = gridW;
+    const statsLine = buildShareStatsLine(items);
+
+    // Header
+    const titleFontPx = Math.max(
+      18,
+      Math.round((isWall ? (baseW >= 2200 ? 44 : 38) : 34) * sf)
+    );
+    const statsFontPx = Math.max(
+      12,
+      Math.round((isWall ? (baseW >= 2200 ? 24 : 21) : 19) * sf)
+    );
+    const titleY = Math.round((isWall ? 86 : 74) * sf);
+    const statsY = Math.round((isWall ? 128 : 110) * sf);
+    const dividerY = Math.round((isWall ? 156 : 132) * sf);
+
+    ctx.fillStyle = palette.text;
+    ctx.font = `800 ${titleFontPx}px Inter, 'Noto Sans JP', system-ui, sans-serif`;
+    ctx.fillText(truncateCanvasText(ctx, titleText, alignW), alignX, titleY);
+
+    ctx.fillStyle = palette.muted;
+    ctx.font = `600 ${statsFontPx}px Inter, 'Noto Sans JP', system-ui, sans-serif`;
+    ctx.fillText(truncateCanvasText(ctx, statsLine, alignW), alignX, statsY);
+
+    ctx.fillStyle = palette.border;
+    ctx.fillRect(alignX, dividerY, alignW, Math.max(1, Math.round(2 * sf)));
+
+    // Cover Grid (last row cleanly left-aligned at gridOffsetX like a real bookshelf)
+    const captionTitlePx = Math.max(10, Math.round(13 * sf));
+    const captionLineStep = Math.max(12, Math.round(16 * sf));
+    const captionStatusPx = Math.max(9, Math.round(12 * sf));
+    const captionTopOffset = Math.max(12, Math.round(18 * sf));
+
+    items.forEach((item, i) => {
+      const col = i % cols;
+      const row = Math.floor(i / cols);
+      const x = alignX + col * (coverW + gapX);
+      const y = headerH + row * rowStride;
+
+      drawCanvasCoverTile(ctx, palette, item, images[i], x, y, coverW, coverH);
+
+      if (!isWall) {
+        ctx.fillStyle = palette.text;
+        ctx.font = `600 ${captionTitlePx}px Inter, 'Noto Sans JP', system-ui, sans-serif`;
+        const titleLines = wrapCanvasText(ctx, getDisplayTitle(item), coverW, 2);
+        titleLines.forEach((line, lineIdx) => {
+          ctx.fillText(line, x, y + coverH + captionTopOffset + lineIdx * captionLineStep);
+        });
+
+        const statusY =
+          y + coverH + captionTopOffset + Math.max(1, titleLines.length) * captionLineStep;
+        ctx.fillStyle = palette.muted;
+        ctx.font = `500 ${captionStatusPx}px Inter, 'Noto Sans JP', system-ui, sans-serif`;
+        ctx.fillText(truncateCanvasText(ctx, getStatusMeta(item).pillText, coverW), x, statusY);
+      }
+    });
+
+    // Footer
+    const footerFontPx = Math.max(11, Math.round((isWall ? 20 : 16) * sf));
+    const footerBottomPad = Math.max(12, Math.round((isWall ? 28 : 24) * sf));
+    ctx.fillStyle = palette.muted;
+    ctx.font = `600 ${footerFontPx}px Inter, 'Noto Sans JP', system-ui, sans-serif`;
+    ctx.fillText(
+      truncateCanvasText(ctx, "Personal Manga Library", alignW),
+      alignX,
+      H - footerBottomPad
+    );
+
+    return layout;
+  }
+
   async function renderShareCanvas() {
     const token = ++shareRenderToken;
-    dom.shareRenderingIndicator.classList.remove("hidden");
+    const items = state.filteredItems;
+    syncShareCarouselUi(items.length);
+
+    const isSocial = state.shareLayout === "social";
+    let targetItems = items;
+    if (isSocial) {
+      const { perSlide } = getSocialPagination(items.length);
+      const start = state.shareSlideIndex * perSlide;
+      targetItems = items.slice(start, start + perSlide);
+    }
+
+    const allCached = targetItems.every((item) => state.coverImageCache.has(item.slug));
+    if (!allCached) {
+      dom.shareRenderingIndicator.classList.remove("hidden");
+    }
 
     if (document.fonts && document.fonts.ready) {
       await document.fonts.ready;
     }
     if (token !== shareRenderToken) return;
 
-    const items = state.filteredItems;
     const palette = getCanvasPalette();
     const titleText = dom.shareTitleInput.value.trim() || buildDefaultShareTitle();
     const canvas = dom.shareCanvas;
-    const ctx = canvas.getContext("2d");
 
-    const totalOwned = items.reduce((sum, x) => sum + x.Volumes_owned, 0);
-    const upToDateCount = items.filter(
-      (x) => x.Status === "Complete" || x.Status === "Ongoing up to date"
-    ).length;
-    const rate = items.length > 0 ? Math.round((upToDateCount / items.length) * 100) : 0;
+    const images = await resolveCoversInBatches(targetItems, 12);
+    if (token !== shareRenderToken) return;
 
-    if (state.shareLayout === "social") {
-      // Social Card 16:9 (1920x1080), up to 24 covers (8x3)
-      const W = 1920;
-      const H = 1080;
-      canvas.width = W;
-      canvas.height = H;
-
-      const displayItems = items.slice(0, 24);
-      const images = await resolveCoversInBatches(displayItems, 12);
-      if (token !== shareRenderToken) return;
-
-      ctx.fillStyle = palette.bg;
-      ctx.fillRect(0, 0, W, H);
-
-      // Header
-      const padX = 72;
-      ctx.fillStyle = palette.text;
-      ctx.font = "800 40px Inter, 'Noto Sans JP', system-ui, sans-serif";
-      ctx.fillText(truncateCanvasText(ctx, titleText, W - padX * 2), padX, 82);
-
-      ctx.fillStyle = palette.muted;
-      ctx.font = "600 22px Inter, 'Noto Sans JP', system-ui, sans-serif";
-      const statsLine = `${items.length} Series  ·  ${totalOwned.toLocaleString()} Volumes Owned  ·  ${rate}% Complete / Up to date`;
-      ctx.fillText(truncateCanvasText(ctx, statsLine, W - padX * 2), padX, 122);
-
-      // Divider
-      ctx.fillStyle = palette.border;
-      ctx.fillRect(padX, 148, W - padX * 2, 2);
-
-      // 8x3 Cover Grid
-      const cols = 8;
-      const gapX = 24;
-      const gapY = 22;
-      const coverW = Math.floor((W - padX * 2 - gapX * (cols - 1)) / cols);
-      const coverH = Math.round(coverW * 1.5);
-      const startY = 178;
-
-      displayItems.forEach((item, i) => {
-        const col = i % cols;
-        const row = Math.floor(i / cols);
-        const x = padX + col * (coverW + gapX);
-        const y = startY + row * (coverH + gapY);
-        drawCanvasCoverTile(ctx, palette, item, images[i], x, y, coverW, coverH);
-      });
-
-      // Footer
-      ctx.fillStyle = palette.muted;
-      ctx.font = "600 18px Inter, 'Noto Sans JP', system-ui, sans-serif";
-      const extraText =
-        items.length > displayItems.length
-          ? `+${items.length - displayItems.length} more series in collection`
-          : "Personal Manga Library";
-      ctx.fillText(extraText, padX, H - 28);
-
-      dom.shareHint.textContent = `${W}×${H} PNG · Showing ${displayItems.length} of ${items.length} filtered series`;
-    } else {
-      // Full Shelf Grid (1440px wide, 6 columns, capped safely under iOS Safari 16.7 MP limit)
-      const W = 1440;
-      const padX = 56;
-      const cols = 6;
-      const gapX = 20;
-      const gapY = 44;
-      const coverW = Math.floor((W - padX * 2 - gapX * (cols - 1)) / cols);
-      const coverH = Math.round(coverW * 1.5);
-      const rowStride = coverH + gapY;
-      const headerH = 160;
-      const footerH = 60;
-      const maxCanvasHeight = Math.floor(16000000 / W); // ~11111px (< 16.7 MP iOS limit)
-      const maxRows = Math.max(1, Math.floor((maxCanvasHeight - headerH - footerH) / rowStride));
-      const rows = Math.min(maxRows, Math.max(1, Math.ceil(items.length / cols)));
-      const displayItems = items.slice(0, rows * cols);
-      const H = headerH + rows * rowStride + footerH;
-
-      canvas.width = W;
-      canvas.height = H;
-
-      const images = await resolveCoversInBatches(displayItems, 12);
-      if (token !== shareRenderToken) return;
-
-      ctx.fillStyle = palette.bg;
-      ctx.fillRect(0, 0, W, H);
-
-      ctx.fillStyle = palette.text;
-      ctx.font = "800 34px Inter, 'Noto Sans JP', system-ui, sans-serif";
-      ctx.fillText(truncateCanvasText(ctx, titleText, W - padX * 2), padX, 74);
-
-      ctx.fillStyle = palette.muted;
-      ctx.font = "600 19px Inter, 'Noto Sans JP', system-ui, sans-serif";
-      const fullStats = `${items.length} Series  ·  ${totalOwned.toLocaleString()} Volumes Owned  ·  ${rate}% Complete / Up to date`;
-      ctx.fillText(truncateCanvasText(ctx, fullStats, W - padX * 2), padX, 110);
-
-      ctx.fillStyle = palette.border;
-      ctx.fillRect(padX, 132, W - padX * 2, 2);
-
-      displayItems.forEach((item, i) => {
-        const col = i % cols;
-        const row = Math.floor(i / cols);
-        const x = padX + col * (coverW + gapX);
-        const y = headerH + row * rowStride;
-
-        drawCanvasCoverTile(ctx, palette, item, images[i], x, y, coverW, coverH);
-
-        ctx.fillStyle = palette.text;
-        ctx.font = "600 13px Inter, 'Noto Sans JP', system-ui, sans-serif";
-        ctx.fillText(truncateCanvasText(ctx, getDisplayTitle(item), coverW), x, y + coverH + 18);
-
-        ctx.fillStyle = palette.muted;
-        ctx.font = "500 12px Inter, 'Noto Sans JP', system-ui, sans-serif";
-        ctx.fillText(truncateCanvasText(ctx, getStatusMeta(item).pillText, coverW), x, y + coverH + 34);
-      });
-
+    if (isSocial) {
+      const info = drawSocialSlideToCanvas(
+        canvas,
+        items,
+        state.shareSlideIndex,
+        palette,
+        titleText,
+        images
+      );
       dom.shareHint.textContent =
-        displayItems.length < items.length
-          ? `${W}×${H} PNG · Showing ${displayItems.length} of ${items.length} filtered series`
-          : `${W}×${H} PNG · All ${items.length} filtered series`;
+        info.totalSlides > 1
+          ? `${info.W}×${info.H} PNG · Slide ${info.slideIndex + 1} of ${info.totalSlides} (Series ${info.startNum}–${info.endNum} of ${items.length})`
+          : `${info.W}×${info.H} PNG · All ${items.length} filtered series`;
+    } else {
+      const layout = drawFullShelfToCanvas(canvas, items, palette, titleText, images);
+      dom.shareHint.textContent = layout.isWall
+        ? `${layout.W}×${layout.H} PNG · All ${items.length} filtered series (${layout.cols}×${layout.rows} wall)`
+        : `${layout.W}×${layout.H} PNG · All ${items.length} filtered series`;
     }
 
     dom.shareRenderingIndicator.classList.add("hidden");
@@ -1732,10 +1980,51 @@
     }
   }
 
+  function delayMs(ms) {
+    return new Promise((resolve) => setTimeout(resolve, ms));
+  }
+
+  function getActiveSlideFilename() {
+    if (state.shareLayout === "social") {
+      const { totalSlides } = getSocialPagination(state.filteredItems.length);
+      if (totalSlides > 1) {
+        const idx = Math.min(Math.max(0, state.shareSlideIndex), totalSlides - 1);
+        return `manga-shelf-social-${idx + 1}of${totalSlides}.png`;
+      }
+    }
+    return `manga-shelf-${state.shareLayout}.png`;
+  }
+
+  async function renderAllSocialSlideBlobs(items, onSlideProgress) {
+    if (document.fonts && document.fonts.ready) {
+      await document.fonts.ready;
+    }
+    const { perSlide, totalSlides } = getSocialPagination(items.length);
+    const palette = getCanvasPalette();
+    const titleText = dom.shareTitleInput.value.trim() || buildDefaultShareTitle();
+    const offscreen = document.createElement("canvas");
+    const slides = [];
+
+    for (let i = 0; i < totalSlides; i++) {
+      if (typeof onSlideProgress === "function") {
+        onSlideProgress(i + 1, totalSlides);
+      }
+      const slideItems = items.slice(i * perSlide, (i + 1) * perSlide);
+      const images = await resolveCoversInBatches(slideItems, 12);
+      drawSocialSlideToCanvas(offscreen, items, i, palette, titleText, images);
+      const blob = await canvasToPngBlob(offscreen);
+      slides.push({
+        blob,
+        filename: `manga-shelf-social-${i + 1}of${totalSlides}.png`,
+      });
+    }
+    return slides;
+  }
+
   async function handleDownloadShareImage() {
     try {
       const blob = await canvasToPngBlob(dom.shareCanvas);
-      triggerBlobDownload(blob, `manga-shelf-${state.shareLayout}.png`);
+      triggerBlobDownload(blob, getActiveSlideFilename());
       trackEvent("library_share_export", { method: "download", layout: state.shareLayout });
       showToast("PNG downloaded");
     } catch {
@@ -1743,12 +2032,88 @@
     }
   }
 
+  async function handleDownloadAllShareImages() {
+    if (state.shareExportBusy || state.shareLayout !== "social") return;
+    const items = state.filteredItems;
+    const { perSlide, totalSlides } = getSocialPagination(items.length);
+    if (totalSlides <= 1) return;
+
+    state.shareExportBusy = true;
+    dom.shareDownloadAllBtn.disabled = true;
+    try {
+      if (document.fonts && document.fonts.ready) {
+        await document.fonts.ready;
+      }
+      const palette = getCanvasPalette();
+      const titleText = dom.shareTitleInput.value.trim() || buildDefaultShareTitle();
+      const offscreen = document.createElement("canvas");
+
+      for (let i = 0; i < totalSlides; i++) {
+        dom.shareDownloadAllLabel.textContent = `Exporting ${i + 1}/${totalSlides}…`;
+        const slideItems = items.slice(i * perSlide, (i + 1) * perSlide);
+        const images = await resolveCoversInBatches(slideItems, 12);
+        drawSocialSlideToCanvas(offscreen, items, i, palette, titleText, images);
+        const blob = await canvasToPngBlob(offscreen);
+        if (i > 0) await delayMs(250);
+        triggerBlobDownload(blob, `manga-shelf-social-${i + 1}of${totalSlides}.png`);
+      }
+
+      trackEvent("library_share_export", { method: "download_all", layout: state.shareLayout });
+      showToast(`Downloaded all ${totalSlides} slides`);
+    } catch {
+      showToast("Failed to export all slides.");
+    } finally {
+      state.shareExportBusy = false;
+      dom.shareDownloadAllBtn.disabled = false;
+      syncShareCarouselUi(state.filteredItems.length);
+    }
+  }
+
   async function handleNativeShareImage() {
+    if (state.shareExportBusy) return;
+    const title = dom.shareTitleInput.value.trim() || "Manga Library Shelf";
+    const items = state.filteredItems;
+    const { totalSlides } = getSocialPagination(items.length);
+
+    if (state.shareLayout === "social" && totalSlides > 1) {
+      state.shareExportBusy = true;
+      dom.shareNativeBtn.disabled = true;
+      try {
+        const slides = await renderAllSocialSlideBlobs(items);
+        const files = slides.map(
+          (s) => new File([s.blob], s.filename, { type: "image/png" })
+        );
+        let canShareAll = false;
+        try {
+          canShareAll =
+            typeof navigator.canShare === "function" && navigator.canShare({ files });
+        } catch {
+          canShareAll = false;
+        }
+
+        const activeIndex = Math.min(Math.max(0, state.shareSlideIndex), files.length - 1);
+        await navigator.share({
+          title,
+          files: canShareAll ? files : [files[activeIndex]],
+        });
+        trackEvent("library_share_export", { method: "native", layout: state.shareLayout });
+      } catch (err) {
+        if (err?.name !== "AbortError") {
+          showToast("Native share unavailable on this device.");
+        }
+      } finally {
+        state.shareExportBusy = false;
+        dom.shareNativeBtn.disabled = false;
+        syncShareCarouselUi(state.filteredItems.length);
+      }
+      return;
+    }
+
     try {
       const blob = await canvasToPngBlob(dom.shareCanvas);
-      const file = new File([blob], "manga-shelf.png", { type: "image/png" });
+      const file = new File([blob], getActiveSlideFilename(), { type: "image/png" });
       await navigator.share({
-        title: dom.shareTitleInput.value.trim() || "Manga Library Shelf",
+        title,
         files: [file],
       });
       trackEvent("library_share_export", { method: "native", layout: state.shareLayout });
@@ -2378,6 +2743,7 @@
       const btn = e.target.closest("[data-layout]");
       if (!btn) return;
       state.shareLayout = btn.dataset.layout;
+      state.shareSlideIndex = 0;
       dom.shareLayoutSwitcher.querySelectorAll(".seg-btn").forEach((b) => {
         const active = b.dataset.layout === state.shareLayout;
         b.classList.toggle("is-active", active);
@@ -2385,8 +2751,26 @@
       });
       renderShareCanvas();
     });
+    dom.exportPrevBtn.addEventListener("click", () => {
+      if (state.shareSlideIndex <= 0) return;
+      state.shareSlideIndex--;
+      renderShareCanvas();
+      if (dom.exportPrevBtn.disabled && document.activeElement === dom.exportPrevBtn) {
+        dom.exportNextBtn.focus();
+      }
+    });
+    dom.exportNextBtn.addEventListener("click", () => {
+      const { totalSlides } = getSocialPagination(state.filteredItems.length);
+      if (state.shareSlideIndex >= totalSlides - 1) return;
+      state.shareSlideIndex++;
+      renderShareCanvas();
+      if (dom.exportNextBtn.disabled && document.activeElement === dom.exportNextBtn) {
+        dom.exportPrevBtn.focus();
+      }
+    });
     dom.shareCopyBtn.addEventListener("click", handleCopyShareImage);
     dom.shareDownloadBtn.addEventListener("click", handleDownloadShareImage);
+    dom.shareDownloadAllBtn.addEventListener("click", handleDownloadAllShareImages);
     dom.shareNativeBtn.addEventListener("click", handleNativeShareImage);
 
     // Wrapped Modal & Secret Triple-Click Trigger

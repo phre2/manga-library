@@ -295,6 +295,12 @@ body.modal-open {
   transform: translateY(1px);
 }
 
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+}
+
 .btn-primary {
   background: var(--accent);
   color: #ffffff;
@@ -1401,6 +1407,28 @@ body.modal-open {
   border-radius: 12px;
 }
 
+.export-pager {
+  margin-top: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.export-pager-btn {
+  height: 32px;
+  padding: 0 11px;
+  font-size: 0.78rem;
+}
+
+.export-pager-status {
+  min-width: 86px;
+  text-align: center;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
 .export-footer-bar {
   margin-top: 16px;
   display: flex;
@@ -1672,6 +1700,11 @@ body.modal-open {
     margin-top: 12px;
   }
 
+  .export-pager {
+    justify-content: space-between;
+    gap: 8px;
+  }
+
   .export-footer-bar {
     flex-direction: column;
     align-items: stretch;
@@ -1680,12 +1713,17 @@ body.modal-open {
 
   .export-actions-group {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
     width: 100%;
   }
 
-  .export-actions-group #share-copy-btn:has(+ #share-download-btn + #share-native-btn.hidden) {
+  .export-actions-group .btn {
+    min-width: 0;
+    padding: 0 10px;
+  }
+
+  .export-actions-group:has(#share-native-btn.hidden) #share-copy-btn {
     grid-column: 1 / -1;
   }
 
@@ -1695,9 +1733,19 @@ body.modal-open {
     height: 42px;
     font-size: 0.9rem;
   }
+
+  .export-actions-group #share-download-all-btn {
+    order: 4;
+    grid-column: 1 / -1;
+    height: 40px;
+  }
 }
 
 @media (max-width: 520px) {
+  .modal-backdrop {
+    padding: 12px;
+  }
+
   .btn-label {
     display: none;
   }

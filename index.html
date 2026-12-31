@@ -306,6 +306,14 @@
           </div>
 
           <div class="detail-actions">
+            <button type="button" class="btn btn-primary" id="detail-export-btn">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                <polyline points="21 15 16 10 5 21"></polyline>
+              </svg>
+              <span>Share Card</span>
+            </button>
             <button type="button" class="btn btn-secondary" id="copy-direct-link-btn">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
@@ -327,18 +335,46 @@
         <button type="button" class="modal-close-inline" id="share-modal-close" aria-label="Close share dialog">&times;</button>
       </div>
 
-      <div class="export-controls-bar">
-        <div class="share-field share-title-field">
+      <div class="export-controls-bar" id="export-controls-bar">
+        <div class="share-field share-title-field" id="share-title-field">
           <label for="share-title-input">Card Title</label>
           <input type="text" id="share-title-input" maxlength="120" />
         </div>
 
-        <div class="share-field">
+        <div class="share-field" id="share-layout-field">
           <span class="share-field-label">Layout</span>
           <div class="segmented-control" role="group" aria-label="Export layout" id="share-layout-switcher">
-            <button type="button" class="seg-btn is-active" data-layout="social" aria-pressed="true">Social Card (16:9)</button>
-            <button type="button" class="seg-btn" data-layout="full" aria-pressed="false">Full Shelf Grid</button>
+            <button type="button" class="seg-btn is-active" data-layout="social" aria-pressed="true">Social Card</button>
+            <button type="button" class="seg-btn" data-layout="full" aria-pressed="false">Full Shelf</button>
           </div>
+        </div>
+      </div>
+
+      <div class="export-options-row" id="export-options-row">
+        <div class="share-field export-ratio-field" id="export-ratio-field">
+          <span class="share-field-label">Aspect Ratio</span>
+          <div class="export-ratio-group" role="group" aria-label="Social Card aspect ratio" id="export-ratio-switcher">
+            <button type="button" class="export-ratio-btn is-active" data-ratio="16:9" aria-pressed="true" title="1920×1080 Landscape / X wide">16:9</button>
+            <button type="button" class="export-ratio-btn" data-ratio="4:5" aria-pressed="false" title="1440×1800 Portrait carousel">4:5</button>
+            <button type="button" class="export-ratio-btn" data-ratio="1:1" aria-pressed="false" title="1600×1600 Square universal">1:1</button>
+            <button type="button" class="export-ratio-btn" data-ratio="9:16" aria-pressed="false" title="1080×1920 Vertical Stories / Status">9:16</button>
+          </div>
+        </div>
+
+        <div class="share-field export-ratio-field hidden" id="export-series-ratio-field">
+          <span class="share-field-label">Card Format</span>
+          <div class="export-ratio-group" role="group" aria-label="Series card format" id="export-series-ratio-switcher">
+            <button type="button" class="export-ratio-btn is-active" data-series-ratio="16:9" aria-pressed="true" title="1600×900 Landscape card">16:9 (1600×900)</button>
+            <button type="button" class="export-ratio-btn" data-series-ratio="4:5" aria-pressed="false" title="1200×1500 Portrait card">4:5 (1200×1500)</button>
+          </div>
+        </div>
+
+        <div class="export-toggle-wrap" id="export-toggle-wrap">
+          <label class="export-toggle" for="share-show-titles">
+            <input type="checkbox" id="share-show-titles" class="export-toggle-input" />
+            <span class="export-toggle-switch" aria-hidden="true"></span>
+            <span class="export-toggle-label">Show titles</span>
+          </label>
         </div>
       </div>
 

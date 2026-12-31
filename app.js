@@ -134,6 +134,13 @@
     shareLayout: "social", // social | full
     shareAspectRatio: "16:9", // 16:9 | 4:5 | 1:1 | 9:16
     shareSeriesRatio: "16:9", // 16:9 | 4:5
+    shareSeriesFields: {
+      jpTitle: true,
+      credits: true,
+      status: true,
+      meta: true,
+      synopsis: true,
+    },
     shareShowTitles: null, // null (auto) | true | false
     shareSlideIndex: 0,
     shareExportBusy: false,
@@ -235,6 +242,8 @@
     dom.exportRatioSwitcher = document.getElementById("export-ratio-switcher");
     dom.exportSeriesRatioField = document.getElementById("export-series-ratio-field");
     dom.exportSeriesRatioSwitcher = document.getElementById("export-series-ratio-switcher");
+    dom.exportSeriesFields = document.getElementById("export-series-fields");
+    dom.exportSeriesFieldsGroup = document.getElementById("export-series-fields-group");
     dom.exportToggleWrap = document.getElementById("export-toggle-wrap");
     dom.shareShowTitles = document.getElementById("share-show-titles");
     dom.shareCanvas = document.getElementById("share-canvas");
@@ -1611,6 +1620,7 @@
     dom.shareLayoutField.classList.toggle("hidden", isSeries);
     dom.exportRatioField.classList.toggle("hidden", isSeries || state.shareLayout !== "social");
     dom.exportSeriesRatioField.classList.toggle("hidden", !isSeries);
+    dom.exportSeriesFields.classList.toggle("hidden", !isSeries);
     dom.exportToggleWrap.classList.toggle("hidden", isSeries);
 
     dom.shareLayoutSwitcher.querySelectorAll(".seg-btn").forEach((b) => {
@@ -1631,7 +1641,15 @@
       b.setAttribute("aria-pressed", String(active));
     });
 
-    if (!isSeries) {
+    if (isSeries) {
+      dom.exportSeriesFieldsGroup.querySelectorAll("[data-series-field]").forEach((input) => {
+        const key = input.dataset.seriesField;
+        const checked = Boolean(state.shareSeriesFields[key]);
+        input.checked = checked;
+        const chip = input.closest(".export-field-chip");
+        if (chip) chip.classList.toggle("is-checked", checked);
+      });
+    } else {
       dom.shareShowTitles.checked = resolveShowTitles();
     }
 
@@ -2241,137 +2259,163 @@
     const uniqueLower = new Set(nonEmpty.map((n) => n.toLowerCase()));
     if (uniqueLower.size === 1) return nonEmpty[0];
 
-    const parts = [];
-    if (orig) parts.push(`Creator: ${orig}`);
-    if (
-      story &&
-      story.toLowerCase() !== orig.toLowerCase() &&
-      art &&
-      story.toLowerCase() === art.toLowerCase()
-    ) {
-      parts.push(`Story & Art: ${story}`);
-    } else {
-      if (story && story.toLowerCase() !== orig.toLowerCase()) {
-        parts.push(`Story: ${story}`);
+    const same = (a, b) => Boolean(a && b && a.toLowerCase() === b.toLowerCase());
+
+    if (orig && story && art) {
+      if (same(story, art)) {
+        return `Original: ${orig} · Story & Art: ${story}`;
       }
-      if (
-        art &&
-        art.toLowerCase() !== orig.toLowerCase() &&
-        art.toLowerCase() !== story.toLowerCase()
-      ) {
-        parts.push(`Art: ${art}`);
+      if (same(orig, story)) {
+        return `Original & Story: ${orig} · Art: ${art}`;
       }
+      if (same(orig, art)) {
+        return `Original & Art: ${orig} · Story: ${story}`;
+      }
+      return `Original: ${orig} · Story: ${story} · Art: ${art}`;
     }
+
+    const parts = [];
+    if (orig) parts.push(`Original: ${orig}`);
+    if (story) parts.push(`Story: ${story}`);
+    if (art) parts.push(`Art: ${art}`);
     return parts.join(" · ");
   }
 
-  function buildSeriesMetadataPills(item, meta, isDark) {
+  function buildSeriesMetadataPills(item, meta, isDark, fields = state.shareSeriesFields) {
     const pills = [];
-    const statusMeta = getStatusMeta(item);
-    const owned = item.Volumes_owned;
-    const total = item.Volumes_total;
+    const showStatus = fields?.status !== false;
+    const showMeta = fields?.meta !== false;
 
-    let collectionLabel;
-    if (item.Status === "Complete") {
-      const denom = total || owned;
-      collectionLabel = `${owned}/${denom} · Complete`;
-    } else if (item.Status === "Ongoing up to date") {
-      const denom = total > 0 ? `/${total}` : "";
-      collectionLabel = `${owned}${denom} · Up to date`;
-    } else {
-      const missingPart = statusMeta.missing > 0 ? ` (-${statusMeta.missing})` : "";
-      collectionLabel = `${owned}/${total} · Incomplete${missingPart}`;
-    }
+    if (showStatus) {
+      const statusMeta = getStatusMeta(item);
+      const owned = item.Volumes_owned;
+      const total = item.Volumes_total;
 
-    const statusColors =
-      statusMeta.key === "complete"
-        ? {
-            bg: isDark ? "rgba(16, 185, 129, 0.16)" : "rgba(16, 185, 129, 0.12)",
-            border: "rgba(16, 185, 129, 0.35)",
-            text: isDark ? "#34d399" : "#047857",
-          }
-        : statusMeta.key === "ongoing"
-        ? {
-            bg: isDark ? "rgba(14, 165, 233, 0.16)" : "rgba(2, 132, 199, 0.11)",
-            border: "rgba(14, 165, 233, 0.35)",
-            text: isDark ? "#38bdf8" : "#0369a1",
-          }
-        : {
-            bg: isDark ? "rgba(245, 158, 11, 0.16)" : "rgba(217, 119, 6, 0.12)",
-            border: "rgba(245, 158, 11, 0.35)",
-            text: isDark ? "#fbbf24" : "#b45309",
-          };
-
-    pills.push({ text: collectionLabel, ...statusColors });
-
-    const neutralColors = {
-      bg: isDark ? "rgba(255, 255, 255, 0.06)" : "rgba(15, 23, 42, 0.05)",
-      border: isDark ? "rgba(255, 255, 255, 0.14)" : "rgba(15, 23, 42, 0.12)",
-      text: isDark ? "#cbd5e1" : "#334155",
-    };
-
-    if (meta) {
-      const start = meta.jp_start_year;
-      const end = meta.jp_end_year;
-      let yearRange = "";
-      if (start != null && end != null) {
-        yearRange = start === end ? `${start}` : `${start}–${end}`;
-      } else if (start != null) {
-        yearRange = `${start}–Ongoing`;
-      } else if (end != null) {
-        yearRange = `?–${end}`;
+      let collectionLabel;
+      if (item.Status === "Complete") {
+        const denom = total || owned;
+        collectionLabel = `${owned}/${denom} · Complete`;
+      } else if (item.Status === "Ongoing up to date") {
+        const denom = total > 0 ? `/${total}` : "";
+        collectionLabel = `${owned}${denom} · Up to date`;
+      } else {
+        const missingPart = statusMeta.missing > 0 ? ` (-${statusMeta.missing})` : "";
+        collectionLabel = `${owned}/${total} · Incomplete${missingPart}`;
       }
-      if (yearRange) {
-        pills.push({ text: yearRange, ...neutralColors });
+
+      const statusStyle =
+        statusMeta.key === "complete"
+          ? {
+              bg: isDark ? "rgba(16, 185, 129, 0.16)" : "rgba(16, 185, 129, 0.12)",
+              border: "rgba(16, 185, 129, 0.35)",
+              fg: isDark ? "#34d399" : "#047857",
+            }
+          : statusMeta.key === "ongoing"
+          ? {
+              bg: isDark ? "rgba(14, 165, 233, 0.16)" : "rgba(2, 132, 199, 0.11)",
+              border: "rgba(14, 165, 233, 0.35)",
+              fg: isDark ? "#38bdf8" : "#0369a1",
+            }
+          : {
+              bg: isDark ? "rgba(245, 158, 11, 0.16)" : "rgba(217, 119, 6, 0.12)",
+              border: "rgba(245, 158, 11, 0.35)",
+              fg: isDark ? "#fbbf24" : "#b45309",
+            };
+
+      pills.push({ label: collectionLabel, ...statusStyle });
+    }
+
+    if (showMeta) {
+      const neutralStyle = {
+        bg: isDark ? "rgba(255, 255, 255, 0.06)" : "rgba(15, 23, 42, 0.05)",
+        border: isDark ? "rgba(255, 255, 255, 0.14)" : "rgba(15, 23, 42, 0.12)",
+        fg: isDark ? "#cbd5e1" : "#334155",
+      };
+
+      if (meta) {
+        const start = meta.jp_start_year;
+        const end = meta.jp_end_year;
+        let yearRange = "";
+        if (start != null && end != null) {
+          yearRange = start === end ? `${start}` : `${start}–${end}`;
+        } else if (start != null) {
+          yearRange = `${start}–Ongoing`;
+        } else if (end != null) {
+          yearRange = `?–${end}`;
+        }
+        if (yearRange) {
+          pills.push({ label: yearRange, ...neutralStyle });
+        }
       }
-    }
 
-    // Optional Genre / Subgenre pills if present
-    const rawGenres = [];
-    if (item.Genre) rawGenres.push(item.Genre);
-    if (item.Subgenre) rawGenres.push(item.Subgenre);
-    if (meta?.genre) rawGenres.push(meta.genre);
-    if (meta?.subgenre) rawGenres.push(meta.subgenre);
-    if (Array.isArray(meta?.genres)) rawGenres.push(...meta.genres);
+      // Optional Genre / Subgenre pills if present
+      const rawGenres = [];
+      if (item.Genre) rawGenres.push(item.Genre);
+      if (item.Subgenre) rawGenres.push(item.Subgenre);
+      if (meta?.genre) rawGenres.push(meta.genre);
+      if (meta?.subgenre) rawGenres.push(meta.subgenre);
+      if (Array.isArray(meta?.genres)) rawGenres.push(...meta.genres);
 
-    const seenGenres = new Set();
-    const cleanGenres = [];
-    for (const g of rawGenres) {
-      const trimmed = String(g || "").trim();
-      if (!trimmed) continue;
-      const key = trimmed.toLowerCase();
-      if (seenGenres.has(key)) continue;
-      seenGenres.add(key);
-      cleanGenres.push(trimmed);
-    }
-    if (cleanGenres.length > 0) {
-      pills.push({ text: cleanGenres.slice(0, 2).join(" / "), ...neutralColors });
+      const seenGenres = new Set();
+      const cleanGenres = [];
+      for (const g of rawGenres) {
+        const trimmed = String(g || "").trim();
+        if (!trimmed) continue;
+        const key = trimmed.toLowerCase();
+        if (seenGenres.has(key)) continue;
+        seenGenres.add(key);
+        cleanGenres.push(trimmed);
+      }
+      if (cleanGenres.length > 0) {
+        pills.push({ label: cleanGenres.slice(0, 2).join(" / "), ...neutralStyle });
+      }
     }
 
     return pills;
   }
 
-  function drawCanvasPillRows(ctx, pills, x, y, maxWidth, { centered = false, fontPx = 18, pillH = 38, padX = 16, gapX = 10, gapY = 10 } = {}) {
-    if (!pills.length) return y;
+  function measureCanvasPillRows(
+    ctx,
+    pills,
+    maxWidth,
+    { fontPx = 18, pillH = 38, padX = 16, gapX = 10, gapY = 10 } = {}
+  ) {
+    if (!Array.isArray(pills) || pills.length === 0) {
+      return { rows: [], height: 0 };
+    }
+
     ctx.font = `700 ${fontPx}px Inter, 'Noto Sans JP', system-ui, sans-serif`;
 
-    const measured = pills.map((pill) => {
-      const text = truncateCanvasText(ctx, pill.text, maxWidth - padX * 2);
-      const width = Math.min(maxWidth, Math.ceil(ctx.measureText(text).width) + padX * 2);
-      return { ...pill, text, width };
-    });
+    const measured = [];
+    for (const pill of pills) {
+      const rawLabel = String(pill?.label ?? "").trim();
+      if (!rawLabel || /^#[0-9a-f]{3,8}$/i.test(rawLabel)) continue;
+      const displayLabel = truncateCanvasText(ctx, rawLabel, maxWidth - padX * 2);
+      const width = Math.min(maxWidth, Math.ceil(ctx.measureText(displayLabel).width) + padX * 2);
+      measured.push({
+        displayLabel,
+        bg: pill.bg,
+        border: pill.border,
+        fg: pill.fg,
+        width,
+      });
+    }
+
+    if (measured.length === 0) {
+      return { rows: [], height: 0 };
+    }
 
     const rows = [];
     let currentRow = [];
     let currentWidth = 0;
-    for (const item of measured) {
-      const needed = currentRow.length === 0 ? item.width : currentWidth + gapX + item.width;
+    for (const entry of measured) {
+      const needed = currentRow.length === 0 ? entry.width : currentWidth + gapX + entry.width;
       if (currentRow.length > 0 && needed > maxWidth) {
         rows.push({ items: currentRow, totalW: currentWidth });
-        currentRow = [item];
-        currentWidth = item.width;
+        currentRow = [entry];
+        currentWidth = entry.width;
       } else {
-        currentRow.push(item);
+        currentRow.push(entry);
         currentWidth = needed;
       }
     }
@@ -2379,16 +2423,29 @@
       rows.push({ items: currentRow, totalW: currentWidth });
     }
 
-    let curY = y;
-    const prevAlign = ctx.textAlign;
-    const prevBaseline = ctx.textBaseline;
+    const height = rows.length * pillH + Math.max(0, rows.length - 1) * gapY;
+    return { rows, height };
+  }
+
+  function drawMeasuredPillRows(
+    ctx,
+    measuredLayout,
+    x,
+    y,
+    maxWidth,
+    { centered = false, fontPx = 18, pillH = 38, padX = 16, gapX = 10, gapY = 10 } = {}
+  ) {
+    if (!measuredLayout || measuredLayout.rows.length === 0) return y;
+
+    ctx.save();
+    ctx.font = `700 ${fontPx}px Inter, 'Noto Sans JP', system-ui, sans-serif`;
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
 
-    for (const row of rows) {
+    let curY = y;
+    for (const row of measuredLayout.rows) {
       let curX = centered ? x + Math.floor((maxWidth - row.totalW) / 2) : x;
       for (const pill of row.items) {
-        ctx.save();
         drawRoundedRect(ctx, curX, curY, pill.width, pillH, pillH / 2);
         ctx.fillStyle = pill.bg;
         ctx.fill();
@@ -2396,16 +2453,14 @@
         ctx.lineWidth = 1.5;
         ctx.stroke();
 
-        ctx.fillStyle = pill.text;
-        ctx.fillText(pill.text, curX + padX, curY + pillH / 2 + 1);
-        ctx.restore();
+        ctx.fillStyle = pill.fg;
+        ctx.fillText(pill.displayLabel, curX + padX, curY + pillH / 2 + 1);
         curX += pill.width + gapX;
       }
       curY += pillH + gapY;
     }
 
-    ctx.textAlign = prevAlign;
-    ctx.textBaseline = prevBaseline;
+    ctx.restore();
     return curY - gapY;
   }
 
@@ -2517,13 +2572,21 @@
     item,
     palette,
     img,
-    ratio = state.shareSeriesRatio
+    ratio = state.shareSeriesRatio,
+    fields = state.shareSeriesFields
   ) {
     const cfg = getSeriesRatioConfig(ratio);
     const W = cfg.W;
     const H = cfg.H;
     const isDark = state.theme === "dark";
     const meta = state.metaMap[item.slug] || null;
+    const activeFields = {
+      jpTitle: fields?.jpTitle !== false,
+      credits: fields?.credits !== false,
+      status: fields?.status !== false,
+      meta: fields?.meta !== false,
+      synopsis: fields?.synopsis !== false,
+    };
 
     canvas.width = W;
     canvas.height = H;
@@ -2535,24 +2598,181 @@
     const primaryTitle = getDisplayTitle(item);
     const rawJaTitle = (item.Title_ja || "").trim();
     const secondaryJaTitle =
-      rawJaTitle && rawJaTitle !== primaryTitle.trim() ? rawJaTitle : "";
-    const creditsText = formatSeriesCardCredits(item);
-    const pills = buildSeriesMetadataPills(item, meta, isDark);
-    const synopsisText = (meta?.synopsis_en || "").replace(/\s+/g, " ").trim();
+      activeFields.jpTitle && rawJaTitle && rawJaTitle !== primaryTitle.trim()
+        ? rawJaTitle
+        : "";
+    const creditsText = activeFields.credits ? formatSeriesCardCredits(item) : "";
+    const pills = buildSeriesMetadataPills(item, meta, isDark, activeFields);
+    const synopsisText = activeFields.synopsis
+      ? (meta?.synopsis_en || "").replace(/\s+/g, " ").trim()
+      : "";
+    const creditColor = isDark ? "#e2e8f0" : "#1e293b";
     const bodyColor = isDark ? "#b4b8c2" : "#475569";
 
+    const computeStackHeight = (blocks) =>
+      blocks.reduce((sum, blk, idx) => sum + blk.height + (idx > 0 ? blk.gapBefore : 0), 0);
+
+    const drawBlocks = (blocks, startY, anchorX, maxW, centered) => {
+      let curY = startY;
+      for (let i = 0; i < blocks.length; i++) {
+        const blk = blocks[i];
+        if (i > 0) curY += blk.gapBefore;
+        if (blk.type === "pills") {
+          drawMeasuredPillRows(ctx, blk.pillsLayout, anchorX, curY, maxW, {
+            ...blk.pillOpts,
+            centered,
+          });
+        } else {
+          ctx.save();
+          ctx.textAlign = centered ? "center" : "left";
+          ctx.textBaseline = "alphabetic";
+          ctx.fillStyle = blk.color;
+          ctx.font = blk.font;
+          const drawX = centered ? anchorX + maxW / 2 : anchorX;
+          blk.lines.forEach((line, lineIdx) => {
+            ctx.fillText(line, drawX, curY + blk.ascent + lineIdx * blk.step);
+          });
+          ctx.restore();
+        }
+        curY += blk.height;
+      }
+      return curY;
+    };
+
     if (cfg.label === "4:5") {
-      // 4:5 (1200×1500) Editorial Portrait Card
+      // 4:5 (1200×1500) Editorial Portrait Card with dynamic vertical distribution
       const margin = 36;
       const cardX = margin;
       const cardY = margin;
       const cardW = W - margin * 2;
       const cardH = H - margin * 2;
 
-      const coverH = 710;
-      const coverW = Math.round(coverH / 1.5); // 473
+      const contentW = cardW - 128;
+      const contentX = cardX + 64;
+      const centerX = W / 2;
+      const footerLineY = cardY + cardH - 76;
+      const footerTextY = cardY + cardH - 36;
+      const innerTop = cardY + 48;
+      const innerBottom = footerLineY - 28;
+      const innerH = innerBottom - innerTop;
+
+      const pillOpts = { fontPx: 17, pillH: 36, padX: 15, gapX: 10, gapY: 10 };
+      const titlePx = primaryTitle.length > 36 ? 36 : primaryTitle.length > 24 ? 40 : 46;
+      const titleFont = `800 ${titlePx}px Inter, 'Noto Sans JP', system-ui, sans-serif`;
+      const titleAscent = Math.round(titlePx * 0.82);
+      const titleDescent = Math.round(titlePx * 0.22);
+      const titleStep = Math.round(titlePx * 1.18);
+
+      const buildPortraitBlocks = (maxSynLines) => {
+        const blocks = [];
+
+        ctx.font = titleFont;
+        const titleLines = wrapCanvasText(ctx, primaryTitle, contentW, 2);
+        blocks.push({
+          type: "text",
+          gapBefore: 0,
+          font: titleFont,
+          color: palette.text,
+          lines: titleLines,
+          ascent: titleAscent,
+          step: titleStep,
+          height: titleAscent + (titleLines.length - 1) * titleStep + titleDescent,
+        });
+
+        if (secondaryJaTitle) {
+          const jaFont = "500 22px Inter, 'Noto Sans JP', system-ui, sans-serif";
+          ctx.font = jaFont;
+          blocks.push({
+            type: "text",
+            gapBefore: 10,
+            font: jaFont,
+            color: palette.muted,
+            lines: [truncateCanvasText(ctx, secondaryJaTitle, contentW)],
+            ascent: 18,
+            step: 26,
+            height: 24,
+          });
+        }
+
+        if (creditsText) {
+          const creditFont = "600 21px Inter, 'Noto Sans JP', system-ui, sans-serif";
+          ctx.font = creditFont;
+          const creditLines = wrapCanvasText(ctx, creditsText, contentW, 3);
+          const creditAscent = 17;
+          const creditDescent = 6;
+          const creditStep = 28;
+          blocks.push({
+            type: "text",
+            gapBefore: secondaryJaTitle ? 16 : 18,
+            font: creditFont,
+            color: creditColor,
+            lines: creditLines,
+            ascent: creditAscent,
+            step: creditStep,
+            height: creditAscent + (creditLines.length - 1) * creditStep + creditDescent,
+          });
+        }
+
+        if (pills.length > 0) {
+          const pillsLayout = measureCanvasPillRows(ctx, pills, contentW, pillOpts);
+          if (pillsLayout.height > 0) {
+            blocks.push({
+              type: "pills",
+              gapBefore: 22,
+              pillsLayout,
+              pillOpts,
+              height: pillsLayout.height,
+            });
+          }
+        }
+
+        if (synopsisText && maxSynLines > 0) {
+          const synFont = "400 20px Inter, 'Noto Sans JP', system-ui, sans-serif";
+          ctx.font = synFont;
+          const synLines = wrapCanvasText(ctx, synopsisText, contentW - 32, maxSynLines);
+          if (synLines.length > 0) {
+            const synAscent = 16;
+            const synDescent = 5;
+            const synStep = 30;
+            blocks.push({
+              type: "text",
+              gapBefore: 24,
+              font: synFont,
+              color: bodyColor,
+              lines: synLines,
+              ascent: synAscent,
+              step: synStep,
+              height: synAscent + (synLines.length - 1) * synStep + synDescent,
+            });
+          }
+        }
+
+        return blocks;
+      };
+
+      let synCap = 3;
+      let blocks = buildPortraitBlocks(synCap);
+      let textStackH = computeStackHeight(blocks);
+      let coverToTextGap = textStackH <= 220 ? 48 : 38;
+      const desiredCoverH = textStackH <= 180 ? 810 : textStackH <= 280 ? 760 : 710;
+      let coverH = Math.min(desiredCoverH, Math.max(580, innerH - textStackH - coverToTextGap));
+
+      while (coverH + coverToTextGap + textStackH > innerH && synCap > 0) {
+        synCap--;
+        blocks = buildPortraitBlocks(synCap);
+        textStackH = computeStackHeight(blocks);
+        coverToTextGap = textStackH <= 220 ? 48 : 38;
+        coverH = Math.min(desiredCoverH, Math.max(580, innerH - textStackH - coverToTextGap));
+      }
+
+      if (coverH + coverToTextGap + textStackH > innerH) {
+        coverH = Math.max(460, innerH - textStackH - coverToTextGap);
+      }
+
+      const coverW = Math.round(coverH / 1.5);
       const coverX = Math.round((W - coverW) / 2);
-      const coverY = cardY + 56;
+      const totalCompH = coverH + coverToTextGap + textStackH;
+      const coverY = innerTop + Math.max(0, Math.round((innerH - totalCompH) * 0.45));
 
       drawSeriesCardBackdrop(
         ctx,
@@ -2562,87 +2782,16 @@
         cardY,
         cardW,
         cardH,
-        W / 2,
-        coverY + coverH * 0.45,
+        centerX,
+        coverY + coverH * 0.46,
         620,
         isDark
       );
       drawSeriesCoverWithShadow(ctx, palette, item, img, coverX, coverY, coverW, coverH, isDark);
 
-      const contentW = cardW - 128;
-      const contentX = cardX + 64;
-      const centerX = W / 2;
-      const footerLineY = cardY + cardH - 76;
-      const footerTextY = cardY + cardH - 36;
+      drawBlocks(blocks, coverY + coverH + coverToTextGap, contentX, contentW, true);
 
-      let curY = coverY + coverH + 54;
-
-      // Primary title (centered, up to 2 lines)
-      const titlePx = primaryTitle.length > 36 ? 36 : primaryTitle.length > 24 ? 40 : 44;
-      const titleStep = Math.round(titlePx * 1.18);
-      ctx.save();
-      ctx.textAlign = "center";
-      ctx.fillStyle = palette.text;
-      ctx.font = `800 ${titlePx}px Inter, 'Noto Sans JP', system-ui, sans-serif`;
-      const titleLines = wrapCanvasText(ctx, primaryTitle, contentW, 2);
-      titleLines.forEach((line, idx) => {
-        ctx.fillText(line, centerX, curY + idx * titleStep);
-      });
-      curY += titleLines.length * titleStep;
-
-      // Secondary Japanese title (omitted if identical to primary)
-      if (secondaryJaTitle) {
-        curY += 6;
-        ctx.fillStyle = palette.muted;
-        ctx.font = "500 22px Inter, 'Noto Sans JP', system-ui, sans-serif";
-        ctx.fillText(truncateCanvasText(ctx, secondaryJaTitle, contentW), centerX, curY);
-        curY += 32;
-      } else {
-        curY += 6;
-      }
-
-      // Author / Artist credit line
-      if (creditsText) {
-        curY += 8;
-        ctx.fillStyle = isDark ? "#e2e8f0" : "#1e293b";
-        ctx.font = "600 22px Inter, 'Noto Sans JP', system-ui, sans-serif";
-        ctx.fillText(truncateCanvasText(ctx, creditsText, contentW), centerX, curY);
-        curY += 30;
-      }
-      ctx.restore();
-
-      // Metadata pills row (centered)
-      curY += 12;
-      const pillsBottomY = drawCanvasPillRows(ctx, pills, contentX, curY, contentW, {
-        centered: true,
-        fontPx: 17,
-        pillH: 36,
-        padX: 15,
-        gapX: 10,
-        gapY: 10,
-      });
-      curY = pillsBottomY + 34;
-
-      // Compact 3-line synopsis
-      if (synopsisText && curY < footerLineY - 24) {
-        const synPx = 20;
-        const synStep = 30;
-        const availLines = Math.floor((footerLineY - 14 - curY) / synStep);
-        const maxSynLines = Math.min(3, Math.max(0, availLines));
-        if (maxSynLines > 0) {
-          ctx.save();
-          ctx.textAlign = "center";
-          ctx.fillStyle = bodyColor;
-          ctx.font = `400 ${synPx}px Inter, 'Noto Sans JP', system-ui, sans-serif`;
-          const synLines = wrapCanvasText(ctx, synopsisText, contentW - 24, maxSynLines);
-          synLines.forEach((line, idx) => {
-            ctx.fillText(line, centerX, curY + idx * synStep);
-          });
-          ctx.restore();
-        }
-      }
-
-      // Subtle footer
+      // Subtle footer pinned cleanly at bottom
       ctx.fillStyle = palette.border;
       ctx.fillRect(contentX, footerLineY, contentW, 1.5);
       ctx.save();
@@ -2655,7 +2804,7 @@
       return { W, H, ratio: cfg.label };
     }
 
-    // 16:9 (1600×900) Editorial Landscape Card
+    // 16:9 (1600×900) Editorial Landscape Card with dynamic vertical centering
     const margin = 40;
     const cardX = margin;
     const cardY = margin;
@@ -2686,69 +2835,119 @@
     const textW = cardX + cardW - 64 - textX;
     const footerLineY = cardY + cardH - 78;
     const footerTextY = cardY + cardH - 38;
+    const zoneTop = coverY;
+    const zoneBottom = footerLineY - 28;
+    const zoneH = zoneBottom - zoneTop;
 
-    let curY = coverY + 50;
+    const pillOpts = { fontPx: 18, pillH: 38, padX: 16, gapX: 12, gapY: 10 };
+    const titlePx = primaryTitle.length > 46 ? 40 : primaryTitle.length > 28 ? 46 : 54;
+    const titleFont = `800 ${titlePx}px Inter, 'Noto Sans JP', system-ui, sans-serif`;
+    const titleAscent = Math.round(titlePx * 0.82);
+    const titleDescent = Math.round(titlePx * 0.22);
+    const titleStep = Math.round(titlePx * 1.18);
+
+    const blocks = [];
 
     // Primary title (up to 3 lines)
-    const titlePx = primaryTitle.length > 46 ? 40 : primaryTitle.length > 28 ? 46 : 52;
-    const titleStep = Math.round(titlePx * 1.18);
-    ctx.fillStyle = palette.text;
-    ctx.font = `800 ${titlePx}px Inter, 'Noto Sans JP', system-ui, sans-serif`;
+    ctx.font = titleFont;
     const titleLines = wrapCanvasText(ctx, primaryTitle, textW, 3);
-    titleLines.forEach((line, idx) => {
-      ctx.fillText(line, textX, curY + idx * titleStep);
+    blocks.push({
+      type: "text",
+      gapBefore: 0,
+      font: titleFont,
+      color: palette.text,
+      lines: titleLines,
+      ascent: titleAscent,
+      step: titleStep,
+      height: titleAscent + (titleLines.length - 1) * titleStep + titleDescent,
     });
-    curY += (titleLines.length - 1) * titleStep;
 
-    // Secondary Japanese title (omitted if identical to primary)
+    // Secondary Japanese title
     if (secondaryJaTitle) {
-      curY += 38;
-      ctx.fillStyle = palette.muted;
-      ctx.font = "500 24px Inter, 'Noto Sans JP', system-ui, sans-serif";
-      ctx.fillText(truncateCanvasText(ctx, secondaryJaTitle, textW), textX, curY);
-    }
-
-    // Author / Artist credit line
-    if (creditsText) {
-      curY += secondaryJaTitle ? 42 : 46;
-      ctx.fillStyle = isDark ? "#e2e8f0" : "#1e293b";
-      ctx.font = "600 24px Inter, 'Noto Sans JP', system-ui, sans-serif";
-      const creditLines = wrapCanvasText(ctx, creditsText, textW, 2);
-      creditLines.forEach((line, idx) => {
-        ctx.fillText(line, textX, curY + idx * 32);
+      const jaFont = "500 24px Inter, 'Noto Sans JP', system-ui, sans-serif";
+      ctx.font = jaFont;
+      blocks.push({
+        type: "text",
+        gapBefore: 14,
+        font: jaFont,
+        color: palette.muted,
+        lines: [truncateCanvasText(ctx, secondaryJaTitle, textW)],
+        ascent: 20,
+        step: 28,
+        height: 26,
       });
-      curY += (creditLines.length - 1) * 32;
     }
 
-    // Metadata pills row
-    curY += 32;
-    const pillsBottomY = drawCanvasPillRows(ctx, pills, textX, curY, textW, {
-      centered: false,
-      fontPx: 18,
-      pillH: 38,
-      padX: 16,
-      gapX: 12,
-      gapY: 10,
-    });
-    curY = pillsBottomY + 46;
+    // Full creator / story / art credits
+    if (creditsText) {
+      const creditFont = "600 23px Inter, 'Noto Sans JP', system-ui, sans-serif";
+      ctx.font = creditFont;
+      const creditLines = wrapCanvasText(ctx, creditsText, textW, 3);
+      const creditAscent = 19;
+      const creditDescent = 6;
+      const creditStep = 31;
+      blocks.push({
+        type: "text",
+        gapBefore: secondaryJaTitle ? 20 : 22,
+        font: creditFont,
+        color: creditColor,
+        lines: creditLines,
+        ascent: creditAscent,
+        step: creditStep,
+        height: creditAscent + (creditLines.length - 1) * creditStep + creditDescent,
+      });
+    }
 
-    // Up to 4–5 wrapped lines of synopsis_en
-    if (synopsisText && curY < footerLineY - 24) {
-      const synPx = 22;
-      const synStep = 34;
-      const availLines = Math.floor((footerLineY - 16 - curY) / synStep);
-      const maxSynLines = Math.min(5, Math.max(0, availLines));
-      if (maxSynLines > 0) {
-        ctx.fillStyle = bodyColor;
-        ctx.font = `400 ${synPx}px Inter, 'Noto Sans JP', system-ui, sans-serif`;
-        const synLines = wrapCanvasText(ctx, synopsisText, textW, maxSynLines);
-        synLines.forEach((line, idx) => {
-          ctx.fillText(line, textX, curY + idx * synStep);
+    // Metadata pills
+    if (pills.length > 0) {
+      const pillsLayout = measureCanvasPillRows(ctx, pills, textW, pillOpts);
+      if (pillsLayout.height > 0) {
+        blocks.push({
+          type: "pills",
+          gapBefore: 26,
+          pillsLayout,
+          pillOpts,
+          height: pillsLayout.height,
         });
       }
     }
 
-    // Subtle footer
+    // Synopsis (up to 5 lines, bounded strictly inside remaining zoneH)
+    if (synopsisText) {
+      const synGap = 28;
+      const synAscent = 18;
+      const synDescent = 6;
+      const synStep = 34;
+      const usedBeforeSyn = computeStackHeight(blocks) + synGap;
+      const remH = zoneH - usedBeforeSyn;
+      if (remH >= synAscent + synDescent) {
+        const maxBySpace = 1 + Math.floor((remH - synAscent - synDescent) / synStep);
+        const maxSynLines = Math.min(5, Math.max(0, maxBySpace));
+        if (maxSynLines > 0) {
+          const synFont = "400 22px Inter, 'Noto Sans JP', system-ui, sans-serif";
+          ctx.font = synFont;
+          const synLines = wrapCanvasText(ctx, synopsisText, textW, maxSynLines);
+          if (synLines.length > 0) {
+            blocks.push({
+              type: "text",
+              gapBefore: synGap,
+              font: synFont,
+              color: bodyColor,
+              lines: synLines,
+              ascent: synAscent,
+              step: synStep,
+              height: synAscent + (synLines.length - 1) * synStep + synDescent,
+            });
+          }
+        }
+      }
+    }
+
+    const totalStackH = computeStackHeight(blocks);
+    const stackStartY = zoneTop + Math.max(0, Math.round((zoneH - totalStackH) / 2));
+    drawBlocks(blocks, stackStartY, textX, textW, false);
+
+    // Subtle footer pinned cleanly at bottom
     ctx.fillStyle = palette.border;
     ctx.fillRect(textX, footerLineY, textW, 1.5);
     ctx.fillStyle = palette.muted;
@@ -2769,7 +2968,8 @@
       const item = state.shareSeriesItem;
       if (!item) return;
 
-      if (!state.coverImageCache.has(item.slug)) {
+      const isCached = state.coverImageCache.has(item.slug);
+      if (!isCached) {
         dom.shareRenderingIndicator.classList.remove("hidden");
       }
 
@@ -2778,10 +2978,19 @@
       }
       if (token !== shareRenderToken) return;
 
-      const [img] = await resolveCoversInBatches([item], 1);
+      const img = isCached
+        ? state.coverImageCache.get(item.slug)
+        : (await resolveCoversInBatches([item], 1))[0];
       if (token !== shareRenderToken) return;
 
-      const info = drawSeriesCardToCanvas(canvas, item, palette, img, state.shareSeriesRatio);
+      const info = drawSeriesCardToCanvas(
+        canvas,
+        item,
+        palette,
+        img,
+        state.shareSeriesRatio,
+        state.shareSeriesFields
+      );
       dom.shareHint.textContent = `${info.W}×${info.H} PNG (${info.ratio}) · Single-Series Card`;
       dom.shareRenderingIndicator.classList.add("hidden");
       return;
@@ -2846,13 +3055,20 @@
       ? state.shareAspectRatio
       : "full";
     const titlesShown = isSeries ? true : resolveShowTitles();
-    return {
+    const payload = {
       target: state.shareTarget,
       method,
       layout: isSeries ? "series_card" : state.shareLayout,
       ratio: activeRatio,
       titles: Boolean(titlesShown),
     };
+    if (isSeries) {
+      const enabledFields = Object.entries(state.shareSeriesFields)
+        .filter(([, enabled]) => Boolean(enabled))
+        .map(([key]) => key);
+      payload.fields = enabledFields.join(",") || "title_only";
+    }
+    return payload;
   }
 
   function canvasToPngBlob(canvas) {
@@ -3719,6 +3935,16 @@
       const btn = e.target.closest("[data-series-ratio]");
       if (!btn || btn.dataset.seriesRatio === state.shareSeriesRatio) return;
       state.shareSeriesRatio = btn.dataset.seriesRatio;
+      renderShareCanvas();
+    });
+    dom.exportSeriesFieldsGroup.addEventListener("change", (e) => {
+      const input = e.target.closest("[data-series-field]");
+      if (!input) return;
+      const key = input.dataset.seriesField;
+      if (!(key in state.shareSeriesFields)) return;
+      state.shareSeriesFields[key] = Boolean(input.checked);
+      const chip = input.closest(".export-field-chip");
+      if (chip) chip.classList.toggle("is-checked", state.shareSeriesFields[key]);
       renderShareCanvas();
     });
     dom.shareShowTitles.addEventListener("change", () => {

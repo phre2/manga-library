@@ -1494,9 +1494,14 @@ body.modal-open {
   white-space: nowrap;
 }
 
+.export-titles-section {
+  min-width: 0;
+  flex: 0 1 auto;
+}
+
 .export-fields-section {
   min-width: 0;
-  flex: 1 1 320px;
+  flex: 1 1 300px;
 }
 
 .export-field-group {
@@ -1932,6 +1937,7 @@ body.modal-open {
     justify-content: space-between;
   }
 
+  .export-titles-section,
   .export-fields-section {
     flex: 1 1 auto;
     width: 100%;

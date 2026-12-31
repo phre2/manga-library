@@ -369,14 +369,35 @@
           </div>
         </div>
 
-        <div class="share-field export-fields-section hidden" id="export-series-fields">
-          <span class="share-field-label">Card Details</span>
-          <div class="export-field-group" role="group" aria-label="Single-series card details" id="export-series-fields-group">
-            <label class="export-field-chip is-checked" for="series-field-jpTitle">
-              <input type="checkbox" id="series-field-jpTitle" class="export-field-input" data-series-field="jpTitle" checked />
+        <div class="share-field export-titles-section hidden" id="export-series-titles">
+          <span class="share-field-label">Titles</span>
+          <div class="export-field-group" role="group" aria-label="Single-series title languages" id="export-series-titles-group">
+            <label class="export-field-chip is-checked" for="series-title-en">
+              <input type="checkbox" id="series-title-en" class="export-field-input" data-series-title="en" checked />
               <span class="export-field-check" aria-hidden="true"></span>
-              <span>JP Title</span>
+              <span>EN</span>
             </label>
+            <label class="export-field-chip" for="series-title-romaji">
+              <input type="checkbox" id="series-title-romaji" class="export-field-input" data-series-title="romaji" />
+              <span class="export-field-check" aria-hidden="true"></span>
+              <span>Romaji</span>
+            </label>
+            <label class="export-field-chip" for="series-title-it">
+              <input type="checkbox" id="series-title-it" class="export-field-input" data-series-title="it" />
+              <span class="export-field-check" aria-hidden="true"></span>
+              <span>IT</span>
+            </label>
+            <label class="export-field-chip is-checked" for="series-title-ja">
+              <input type="checkbox" id="series-title-ja" class="export-field-input" data-series-title="ja" checked />
+              <span class="export-field-check" aria-hidden="true"></span>
+              <span>日本語</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="share-field export-fields-section hidden" id="export-series-fields">
+          <span class="share-field-label">Details</span>
+          <div class="export-field-group" role="group" aria-label="Single-series card details" id="export-series-fields-group">
             <label class="export-field-chip is-checked" for="series-field-credits">
               <input type="checkbox" id="series-field-credits" class="export-field-input" data-series-field="credits" checked />
               <span class="export-field-check" aria-hidden="true"></span>

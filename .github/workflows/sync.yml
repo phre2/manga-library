@@ -1,0 +1,159 @@
+name: Sync Manga Library from Google Sheets
+
+on:
+  schedule:
+    - cron: '30 2 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Run sync and print report without committing or deploying'
+        type: boolean
+        default: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    concurrency:
+      group: manga-sync
+      cancel-in-progress: false
+    permissions:
+      contents: write
+    outputs:
+      changed: ${{ steps.commit.outputs.changed }}
+      new_sha: ${{ steps.commit.outputs.new_sha }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install Node dependencies (if any)
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci
+          elif [ -f package.json ] && node --input-type=module -e "import fs from 'node:fs'; const p = JSON.parse(fs.readFileSync('package.json', 'utf8')); const n = Object.keys(p.dependencies || {}).length + Object.keys(p.devDependencies || {}).length; process.exit(n > 0 ? 0 : 1)"; then
+            npm install --no-audit --no-fund --no-package-lock
+          else
+            echo "No npm dependencies to install."
+          fi
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+
+      - name: Install Pillow for cover optimization
+        run: python3 -m pip install --quiet pillow
+
+      - name: Sync metadata from Google Sheets
+        run: node scripts/sync_metadata.mjs
+
+      - name: Optimize newly downloaded covers
+        run: python3 scripts/optimize_covers.py --json-out /tmp/cover_opt_report.json
+
+      - name: Stage data and cover changes
+        id: stage
+        run: |
+          git add -A -- data/manga_meta.json data/wrapped_log.json covers/
+          if git diff --cached --quiet -- data/manga_meta.json data/wrapped_log.json covers/; then
+            echo "has_changes=false" >> "$GITHUB_OUTPUT"
+            echo "No data or cover changes detected."
+          else
+            echo "has_changes=true" >> "$GITHUB_OUTPUT"
+            echo "Staged data/cover changes:"
+            git diff --cached --stat -- data/manga_meta.json data/wrapped_log.json covers/
+          fi
+
+      - name: Write mobile-friendly sync summary
+        env:
+          DRY_RUN: ${{ inputs.dry_run == true }}
+          HAS_CHANGES: ${{ steps.stage.outputs.has_changes }}
+        run: |
+          args=(
+            --cover-report /tmp/cover_opt_report.json
+            --output "$GITHUB_STEP_SUMMARY"
+          )
+          if [ "$DRY_RUN" = "true" ]; then
+            args+=(--dry-run)
+          fi
+          if [ "$HAS_CHANGES" = "true" ]; then
+            args+=(--has-changes)
+          fi
+          python3 scripts/sync_summary.py "${args[@]}"
+
+      - name: Commit and push sync changes
+        id: commit
+        env:
+          DRY_RUN: ${{ inputs.dry_run == true }}
+          HAS_CHANGES: ${{ steps.stage.outputs.has_changes }}
+        run: |
+          if [ "$DRY_RUN" = "true" ] || [ "$HAS_CHANGES" != "true" ]; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "new_sha=" >> "$GITHUB_OUTPUT"
+            if [ "$DRY_RUN" = "true" ]; then
+              echo "Dry run mode: skipping commit and push."
+            else
+              echo "No changes to commit."
+            fi
+            exit 0
+          fi
+
+          # Restore unstaged report files before committing/rebasing so git rebase stays clean
+          git checkout -- reports/ 2>/dev/null || true
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git commit -m "Auto-sync manga library from Google Sheets"
+
+          if ! git push origin HEAD:main; then
+            echo "Initial push rejected; rebasing onto latest origin/main..."
+            if [ -f "$(git rev-parse --git-dir)/shallow" ]; then
+              git fetch --unshallow origin +refs/heads/main:refs/remotes/origin/main
+            else
+              git fetch origin +refs/heads/main:refs/remotes/origin/main
+            fi
+            git rebase origin/main
+            git push origin HEAD:main
+          fi
+
+          NEW_SHA="$(git rev-parse HEAD)"
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+          echo "new_sha=$NEW_SHA" >> "$GITHUB_OUTPUT"
+          echo "Pushed commit $NEW_SHA to main."
+          {
+            echo ""
+            echo "_Committed \`${NEW_SHA:0:7}\` to \`main\` — triggering GitHub Pages deploy._"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  deploy:
+    needs: sync
+    if: ${{ !inputs.dry_run && needs.sync.outputs.changed == 'true' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    concurrency:
+      group: "pages"
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.sync.outputs.new_sha }}
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: '.'
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
